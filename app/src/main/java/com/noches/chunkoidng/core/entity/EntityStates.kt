@@ -13,18 +13,6 @@ object EntityStates {
     private const val NAMESPACE = "minecraft:"
     private const val SADDLE = "minecraft:saddle"
 
-    private val VILLAGER_PROFESSIONS = mapOf(
-        "none" to 0, "unskilled" to 0, "farmer" to 1, "fisherman" to 2,
-        "shepherd" to 3, "fletcher" to 4, "librarian" to 5, "cartographer" to 6,
-        "cleric" to 7, "armorer" to 8, "weaponsmith" to 9, "toolsmith" to 10,
-        "butcher" to 11, "leatherworker" to 12, "mason" to 13, "nitwit" to 14
-    )
-
-    private val VILLAGER_TYPES = mapOf(
-        "plains" to 0, "desert" to 1, "jungle" to 2, "savanna" to 3,
-        "snow" to 4, "swamp" to 5, "taiga" to 6
-    )
-
     private val MOUNTS = setOf(
         "minecraft:pig", "minecraft:horse", "minecraft:donkey", "minecraft:mule",
         "minecraft:camel", "minecraft:camel_husk", "minecraft:strider",
@@ -132,19 +120,20 @@ object EntityStates {
     ) {
         val data = entity.getNullableCompound("VillagerData") ?: return
         val profession = data.getNullableString("profession")?.removePrefix(NAMESPACE)
-        if (!profession.isNullOrEmpty() && profession != "none") {
-            EntityVariants.addGroup(definitions, identifier, profession)
+        val professionGroup = if (profession.isNullOrEmpty() || profession == "none") {
+            "unskilled"
+        } else {
+            profession
         }
+        EntityVariants.addGroup(definitions, identifier, professionGroup)
 
         val type = data.getNullableString("type")?.removePrefix(NAMESPACE)
         if (!type.isNullOrEmpty() && type != "plains") {
             EntityVariants.addGroup(definitions, identifier, "${type}_villager")
         }
 
-        if (identifier == "minecraft:villager_v2") {
-            VILLAGER_PROFESSIONS[profession]?.let { actor["Variant"] = NbtInt(it) }
-            VILLAGER_TYPES[type ?: "plains"]?.let { actor["MarkVariant"] = NbtInt(it) }
-        }
+        val isBaby = getInt(entity, "IsBaby", 0) != 0 || getInt(entity, "Age", 0) < 0
+        EntityVariants.addGroup(definitions, identifier, if (isBaby) "baby" else "adult")
 
         val level = getInt(data, "level", 1)
         actor["TradeTier"] = NbtInt((level - 1).coerceIn(0, 4))

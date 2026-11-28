@@ -1,4 +1,4 @@
-﻿package com.noches.chunkoidng.core.entity
+package com.noches.chunkoidng.core.entity
 
 import br.com.gamemods.nbtmanipulator.NbtByte
 import br.com.gamemods.nbtmanipulator.NbtCompound
@@ -100,6 +100,8 @@ class BedrockActorBuilderTest {
         assertNotNull(defs)
         assertTrue(defs!!.any { it.value == "+minecraft:farmer" })
         assertTrue(defs.any { it.value == "+minecraft:desert_villager" })
+        assertTrue(defs.any { it.value == "+minecraft:adult" })
+        assertFalse(defs.any { it.value == "+minecraft:baby" })
     }
 
     @Test
