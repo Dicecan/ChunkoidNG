@@ -390,6 +390,8 @@
     <string name="converter_error_dir_import">Failed to import directory: %1$s</string>
     <string name="converter_stage_starting">Starting conversion...</string>
     <string name="converter_stage_cancelled">Cancelled</string>
+    <string name="converter_terminate_task">Terminate conversion</string>
+    <string name="converter_view_progress">View conversion progress</string>
     <string name="converter_error_export">Export failed: %1$s</string>
     <string name="crypt_staging_reading_dir">Reading world directory structure...</string>
     <string name="crypt_error_dir_read">Failed to read directory: %1$s</string>
@@ -411,6 +413,7 @@
     <string name="service_failed_notif">Conversion encountered an error</string>
     <string name="service_exception">Conversion exception: %1$s</string>
     <string name="service_cancelled">Conversion cancelled by user</string>
+    <string name="service_cancel_action">Cancel conversion</string>
     <string name="service_channel_name">World Conversion Background Service</string>
     <string name="service_channel_desc">Keeps Minecraft world conversion running continuously in background</string>
     <string name="service_notif_title">Chunkoid - World Conversion in Progress</string>

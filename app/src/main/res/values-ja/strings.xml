@@ -390,6 +390,8 @@
     <string name="converter_error_dir_import">ディレクトリのインポートに失敗しました: %1$s</string>
     <string name="converter_stage_starting">変換を開始中...</string>
     <string name="converter_stage_cancelled">キャンセル済み</string>
+    <string name="converter_terminate_task">変換を強制終了</string>
+    <string name="converter_view_progress">変換の進行状況を表示</string>
     <string name="converter_error_export">エクスポートに失敗しました: %1$s</string>
     <string name="crypt_staging_reading_dir">ワールドのディレクトリ構造を読み込み中...</string>
     <string name="crypt_error_dir_read">ディレクトリの読み込みに失敗しました: %1$s</string>
@@ -411,6 +413,7 @@
     <string name="service_failed_notif">変換中にエラーが発生しました</string>
     <string name="service_exception">変換例外: %1$s</string>
     <string name="service_cancelled">ユーザーにより変換がキャンセルされました</string>
+    <string name="service_cancel_action">変換をキャンセル</string>
     <string name="service_channel_name">ワールド変換バックグラウンドサービス</string>
     <string name="service_channel_desc">Minecraftワールドの変換をバックグラウンドで継続実行します</string>
     <string name="service_notif_title">Chunkoid - ワールド変換中</string>

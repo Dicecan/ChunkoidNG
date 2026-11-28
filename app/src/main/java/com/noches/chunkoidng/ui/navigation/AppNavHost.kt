@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +52,13 @@ fun MainAppScaffold(
     val startDestination = remember { if (prefs.isFirstLaunchOrUpdate) "welcome" else Screen.Features.route }
 
     val navController = rememberNavController()
+    LaunchedEffect(Unit) {
+        AppNavigationRequests.openConverter.collect {
+            navController.navigate("world_converter") {
+                launchSingleTop = true
+            }
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: startDestination
 

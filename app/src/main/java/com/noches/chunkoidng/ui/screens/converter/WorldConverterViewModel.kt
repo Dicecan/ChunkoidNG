@@ -72,7 +72,8 @@ data class ConverterUiState(
     val isExporting: Boolean = false,
     val isImporting: Boolean = false,
     val errorMessage: String? = null,
-    val latestHistoryId: String? = null
+    val latestHistoryId: String? = null,
+    val hasRunningTask: Boolean = false
 )
 
 class WorldConverterViewModel(application: Application) : AndroidViewModel(application) {
@@ -88,6 +89,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
 
     private var boundService: ConversionForegroundService? = null
     private var serviceJob: Job? = null
+    private var logsJob: Job? = null
     private var pendingConfig: ConversionConfig? = null
     private var activeTaskId: String? = null
 
@@ -95,11 +97,14 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as? ConversionForegroundService.LocalBinder
             boundService = binder?.getService()
-            restoreRunningTask()
+            restoreTaskState()
             observeService()
             pendingConfig?.let { config ->
                 pendingConfig = null
                 boundService?.startConversion(config)
+            }
+            if (activeTaskId == null && _uiState.value.stage == ConverterStage.SELECT_SOURCE) {
+                loadPreStagedWorld()
             }
         }
 
@@ -114,24 +119,27 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         application.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
     }
 
-    private fun restoreRunningTask() {
+    private fun restoreTaskState() {
         val s = boundService ?: return
-        if (!s.isRunning.value) return
         val taskId = s.activeTaskId.value ?: return
         val config = s.activeConfig.value
+        val running = s.isRunning.value
+        val completed = !running && s.progressPercent.value >= 100
+        if (!running && !completed) return
         activeTaskId = taskId
         _uiState.update {
             it.copy(
-                stage = ConverterStage.CONVERTING,
+                stage = if (running) ConverterStage.CONVERTING else ConverterStage.COMPLETED,
                 conversionProgress = s.progressPercent.value,
                 conversionStageText = s.statusMessage.value,
-                conversionLogs = emptyList(),
+                conversionLogs = s.recentLogs.value.takeLast(MAX_UI_LOG_LINES),
                 startTimestamp = s.startedAt.value,
                 targetFormat = config?.targetFormat ?: it.targetFormat,
                 overrideWorldName = config?.overrideWorldName?.takeIf { name -> name.isNotBlank() } ?: it.overrideWorldName,
                 latestHistoryId = null,
                 exportedUri = null,
-                errorMessage = null
+                errorMessage = null,
+                hasRunningTask = running
             )
         }
         if (config != null) {
@@ -150,6 +158,19 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     private fun observeService() {
         val s = boundService ?: return
         serviceJob?.cancel()
+        logsJob?.cancel()
+        logsJob = viewModelScope.launch {
+            s.recentLogs.collect { lines ->
+                _uiState.update { state ->
+                    if (state.stage == ConverterStage.CONVERTING ||
+                        state.stage == ConverterStage.COMPLETED ||
+                        state.stage == ConverterStage.ERROR
+                    ) {
+                        state.copy(conversionLogs = lines.takeLast(MAX_UI_LOG_LINES))
+                    } else state
+                }
+            }
+        }
         serviceJob = viewModelScope.launch {
             s.events.collect { event ->
                 if (event.taskId != activeTaskId) return@collect
@@ -162,17 +183,10 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                             )
                         }
                     }
-                    is ConversionEvent.LogOutput -> {
-                        logBatch.add(event.line)
-                        val now = System.currentTimeMillis()
-                        if (now - lastLogFlushAt >= LOG_FLUSH_INTERVAL_MS || logBatch.size >= LOG_BATCH_SIZE) {
-                            flushLogs()
-                        }
-                    }
+                    is ConversionEvent.LogOutput -> Unit
                     is ConversionEvent.Success -> {
                         val state = _uiState.value
                         if (state.stage != ConverterStage.CONVERTING) return@collect
-                        flushLogs()
                         viewModelScope.launch(Dispatchers.IO) {
                             val historyId = historyManager.addRecord(
                                 worldName = state.overrideWorldName.ifBlank { state.worldInfo?.name ?: "Unknown" },
@@ -187,18 +201,21 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                                         stage = ConverterStage.COMPLETED,
                                         conversionProgress = 100,
                                         conversionStageText = l10n.getString(R.string.converter_stage_completed),
-                                        latestHistoryId = historyId
+                                        latestHistoryId = historyId,
+                                        hasRunningTask = false
                                     )
                                 }
                             }
                         }
                     }
                     is ConversionEvent.Failure -> {
-                        flushLogs()
+                        val running = boundService?.isRunning?.value == true
                         _uiState.update {
                             it.copy(
                                 stage = ConverterStage.ERROR,
-                                errorMessage = event.error
+                                errorMessage = event.error,
+                                conversionLogs = s.recentLogs.value.takeLast(MAX_UI_LOG_LINES),
+                                hasRunningTask = running
                             )
                         }
                     }
@@ -303,6 +320,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun loadHandoffWorld(dirPath: String) {
+        if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) return
         viewModelScope.launch(Dispatchers.IO) {
             val sourceDir = java.io.File(dirPath)
             if (!sourceDir.isDirectory || sourceDir.listFiles().isNullOrEmpty()) return@launch
@@ -315,6 +333,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
             val world = WorldMetadataReader.inspectWorld(stagedDir)
             val defaultTarget = resolveSmartTargetFormat(world)
             withContext(Dispatchers.Main) {
+                if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) return@withContext
                 _uiState.update {
                     it.copy(
                         stage = ConverterStage.CONFIGURE,
@@ -329,12 +348,14 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun loadPreStagedWorld() {
+        if (_uiState.value.stage != ConverterStage.SELECT_SOURCE) return
         val stagedDir = archiveManager.inputDir
         if (stagedDir.exists() && stagedDir.listFiles()?.isNotEmpty() == true) {
             viewModelScope.launch(Dispatchers.IO) {
                 val world = WorldMetadataReader.inspectWorld(stagedDir)
                 val defaultTarget = resolveSmartTargetFormat(world)
                 withContext(Dispatchers.Main) {
+                    if (_uiState.value.stage != ConverterStage.SELECT_SOURCE) return@withContext
                     _uiState.update {
                         it.copy(
                             stage = ConverterStage.CONFIGURE,
@@ -405,6 +426,10 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
 
     fun startConversion() {
         val s = _uiState.value
+        if (boundService?.isRunning?.value == true) {
+            restoreTaskState()
+            return
+        }
         val world = s.worldInfo ?: return
 
         val config = ConversionConfig(
@@ -436,7 +461,8 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 startTimestamp = System.currentTimeMillis(),
                 latestHistoryId = null,
                 exportedUri = null,
-                errorMessage = null
+                errorMessage = null,
+                hasRunningTask = true
             )
         }
 
@@ -452,12 +478,21 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
 
     fun cancelConversion() {
         boundService?.cancelConversion()
+        activeTaskId = null
         _uiState.update {
             it.copy(
                 stage = ConverterStage.CONFIGURE,
                 conversionProgress = 0,
-                conversionStageText = l10n.getString(R.string.converter_stage_cancelled)
+                conversionStageText = l10n.getString(R.string.converter_stage_cancelled),
+                hasRunningTask = false
             )
+        }
+    }
+
+    fun viewTaskProgress() {
+        restoreTaskState()
+        if (_uiState.value.stage == ConverterStage.ERROR) {
+            _uiState.update { it.copy(stage = ConverterStage.CONVERTING) }
         }
     }
 
@@ -516,6 +551,8 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun reset() {
+        if (boundService?.isRunning?.value == true) return
+        activeTaskId = null
         archiveManager.cleanWorkspace()
         _uiState.update {
             ConverterUiState(stage = ConverterStage.SELECT_SOURCE)
@@ -523,6 +560,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     override fun onCleared() {
+        logsJob?.cancel()
         flushLogs()
         try {
             getApplication<Application>().unbindService(serviceConnection)

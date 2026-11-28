@@ -2,6 +2,7 @@ package com.noches.chunkoidng
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -22,6 +23,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noches.chunkoidng.core.permission.PermissionHelper
 import com.noches.chunkoidng.core.settings.AppPreferences
 import com.noches.chunkoidng.core.settings.LocaleHelper
+import com.noches.chunkoidng.service.ConversionForegroundService
+import com.noches.chunkoidng.ui.navigation.AppNavigationRequests
 import com.noches.chunkoidng.ui.navigation.MainAppScaffold
 import com.noches.chunkoidng.ui.screens.settings.SettingsViewModel
 import com.noches.chunkoidng.ui.theme.ChunkoidNGTheme
@@ -33,6 +36,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        handleIntent(intent)
         enableEdgeToEdge()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel()
@@ -82,6 +86,18 @@ class MainActivity : ComponentActivity() {
                     )
                 }
             }
+        }
+    }
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleIntent(intent)
+    }
+
+    private fun handleIntent(intent: Intent?) {
+        if (intent?.getBooleanExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER, false) == true) {
+            intent.removeExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER)
+            AppNavigationRequests.requestOpenConverter()
         }
     }
 }
