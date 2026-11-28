@@ -187,9 +187,25 @@ fun MainAppScaffold(
                 )
             }
 
-            composable("netease_crypt") {
+            composable(
+                "netease_crypt?sourcePath={sourcePath}&sourceMode={sourceMode}",
+                arguments = listOf(
+                    navArgument("sourcePath") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument("sourceMode") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { entry ->
                 NetEaseCryptScreen(
                     onNavigateBack = { navController.popBackStack() },
+                    sourcePath = entry.arguments?.getString("sourcePath"),
+                    sourceMode = entry.arguments?.getString("sourceMode"),
                     onNavigateToConverter = { worldDirPath ->
                         val encoded = Uri.encode(worldDirPath)
                         navController.navigate("world_converter?handoffDir=$encoded") {
@@ -219,7 +235,12 @@ fun MainAppScaffold(
 
             composable("conversion_history") {
                 com.noches.chunkoidng.ui.screens.history.ConversionHistoryScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCrypt = { path, mode ->
+                        navController.navigate(
+                            "netease_crypt?sourcePath=${Uri.encode(path)}&sourceMode=$mode"
+                        )
+                    }
                 )
             }
 

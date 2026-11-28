@@ -1036,5 +1036,18 @@
     <string name="crypt_key_hex">密钥 (Hex)</string>
     <string name="crypt_leveldb_verified">LevelDB 校验</string>
     <string name="console_cmd_help">help 帮助</string>
+    <string name="history_selected_count">已选择 %1$d 项</string>
+    <string name="history_select_mode">多选</string>
+    <string name="history_delete_selected">删除所选</string>
+    <string name="history_detail_export_archive">导出为压缩包</string>
+    <string name="history_detail_export_folder">导出到文件夹</string>
+    <string name="history_detail_import_game">导入到游戏</string>
+    <string name="history_detail_encrypt">加密为网易版存档</string>
+    <string name="history_detail_decrypt">解密为国际版存档</string>
+    <string name="history_detail_delete">删除本条记录</string>
+    <string name="history_delete_confirm">删除记录</string>
+    <string name="history_delete_message">将删除 %1$d 条记录及其缓存存档，此操作不可恢复。</string>
+    <string name="history_delete_action">删除</string>
+    <string name="history_cache_missing">缓存存档不存在，无法执行此操作。</string>
 </resources>
 

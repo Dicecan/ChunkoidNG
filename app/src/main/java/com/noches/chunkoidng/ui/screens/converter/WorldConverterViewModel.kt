@@ -193,7 +193,8 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                                 sourcePlatform = state.worldInfo?.platform?.displayName ?: "Unknown",
                                 targetPlatform = state.targetFormat.platform.displayName,
                                 durationMs = System.currentTimeMillis() - state.startTimestamp,
-                                icon = state.worldInfo?.iconBitmap
+                                icon = state.worldInfo?.iconBitmap,
+                                sourceWorldDir = archiveManager.outputDir
                             )
                             withContext(Dispatchers.Main) {
                                 _uiState.update {

@@ -19,13 +19,15 @@ data class ConversionHistoryRecord(
     val targetPlatform: String,
     val durationMs: Long,
     val iconPath: String?,
-    val exportedUri: String? = null
+    val exportedUri: String? = null,
+    val worldDir: String? = null
 )
 
 class HistoryManager(private val context: Context) {
     private val maxRecords = 100
     private val historyFile = File(context.filesDir, "history.json")
     private val iconDir = File(context.filesDir, "history_icons").apply { mkdirs() }
+    private val historyWorldsDir = File(context.filesDir, "history_worlds").apply { mkdirs() }
 
     @Synchronized
     fun addRecord(
@@ -33,7 +35,8 @@ class HistoryManager(private val context: Context) {
         sourcePlatform: String,
         targetPlatform: String,
         durationMs: Long,
-        icon: Bitmap?
+        icon: Bitmap?,
+        sourceWorldDir: File? = null
     ): String {
         val id = UUID.randomUUID().toString()
         var iconPath: String? = null
@@ -45,6 +48,19 @@ class HistoryManager(private val context: Context) {
             iconPath = iconFile.absolutePath
         }
 
+        var cachedWorldDir: String? = null
+        if (sourceWorldDir != null && sourceWorldDir.exists()) {
+            val target = File(historyWorldsDir, id)
+            try {
+                if (target.exists()) target.deleteRecursively()
+                if (sourceWorldDir.copyRecursively(target, overwrite = true)) {
+                    cachedWorldDir = target.absolutePath
+                }
+            } catch (_: Exception) {
+                target.deleteRecursively()
+            }
+        }
+
         val record = ConversionHistoryRecord(
             id = id,
             timestamp = System.currentTimeMillis(),
@@ -52,7 +68,8 @@ class HistoryManager(private val context: Context) {
             sourcePlatform = sourcePlatform,
             targetPlatform = targetPlatform,
             durationMs = durationMs,
-            iconPath = iconPath
+            iconPath = iconPath,
+            worldDir = cachedWorldDir
         )
 
         val records = getRecords().toMutableList()
@@ -88,7 +105,8 @@ class HistoryManager(private val context: Context) {
                         targetPlatform = obj.getString("targetPlatform"),
                         durationMs = obj.getLong("durationMs"),
                         iconPath = if (!obj.isNull("iconPath")) obj.optString("iconPath") else null,
-                        exportedUri = if (!obj.isNull("exportedUri")) obj.optString("exportedUri") else null
+                        exportedUri = if (!obj.isNull("exportedUri")) obj.optString("exportedUri") else null,
+                        worldDir = if (!obj.isNull("worldDir")) obj.optString("worldDir") else null
                     )
                 )
             }
@@ -114,6 +132,9 @@ class HistoryManager(private val context: Context) {
                 if (record.exportedUri != null) {
                     put("exportedUri", record.exportedUri)
                 }
+                if (record.worldDir != null) {
+                    put("worldDir", record.worldDir)
+                }
             }
             array.put(obj)
         }
@@ -138,10 +159,44 @@ class HistoryManager(private val context: Context) {
     }
 
     @Synchronized
+    fun deleteRecord(id: String) {
+        val records = getRecords().toMutableList()
+        val record = records.firstOrNull { it.id == id }
+        records.removeAll { it.id == id }
+        saveRecords(records)
+        record?.iconPath?.let { File(it).delete() }
+        record?.worldDir?.let { dir ->
+            val file = File(dir)
+            if (file.canonicalPath.startsWith(historyWorldsDir.canonicalPath + File.separator)) {
+                file.deleteRecursively()
+            }
+        }
+    }
+
+    @Synchronized
+    fun deleteRecords(ids: Set<String>) {
+        val records = getRecords()
+        val targets = records.filter { it.id in ids }
+        saveRecords(records.filterNot { it.id in ids })
+        targets.forEach { record ->
+            record.iconPath?.let { File(it).delete() }
+            record.worldDir?.let { dir ->
+                val file = File(dir)
+                if (file.canonicalPath.startsWith(historyWorldsDir.canonicalPath + File.separator)) {
+                    file.deleteRecursively()
+                }
+            }
+        }
+    }
+
+    @Synchronized
     fun clearHistory() {
         if (historyFile.exists()) historyFile.delete()
         if (iconDir.exists()) {
             iconDir.listFiles()?.forEach { it.delete() }
+        }
+        if (historyWorldsDir.exists()) {
+            historyWorldsDir.listFiles()?.forEach { it.deleteRecursively() }
         }
     }
 }

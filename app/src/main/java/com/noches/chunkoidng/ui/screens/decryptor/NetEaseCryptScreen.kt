@@ -81,10 +81,23 @@ import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 fun NetEaseCryptScreen(
     onNavigateBack: () -> Unit,
     onNavigateToConverter: (String) -> Unit,
+    sourcePath: String? = null,
+    sourceMode: String? = null,
     viewModel: NetEaseCryptViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+
+    LaunchedEffect(sourcePath, sourceMode) {
+        if (!sourcePath.isNullOrBlank()) {
+            val mode = if (sourceMode.equals("encrypt", ignoreCase = true)) {
+                CryptMode.PASSIVE_ENCRYPT
+            } else {
+                CryptMode.DECRYPT
+            }
+            viewModel.prepareFromLocal(sourcePath, mode)
+        }
+    }
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()

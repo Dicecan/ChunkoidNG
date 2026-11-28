@@ -1036,5 +1036,18 @@
     <string name="crypt_key_hex">鍵 (Hex)</string>
     <string name="crypt_leveldb_verified">LevelDB 検証</string>
     <string name="console_cmd_help">help ヘルプ</string>
+    <string name="history_selected_count">%1$d 件選択中</string>
+    <string name="history_select_mode">選択</string>
+    <string name="history_delete_selected">選択項目を削除</string>
+    <string name="history_detail_export_archive">アーカイブとして書き出す</string>
+    <string name="history_detail_export_folder">フォルダーに書き出す</string>
+    <string name="history_detail_import_game">ゲームにインポート</string>
+    <string name="history_detail_encrypt">NetEase 版として暗号化</string>
+    <string name="history_detail_decrypt">国際版として復号</string>
+    <string name="history_detail_delete">この記録を削除</string>
+    <string name="history_delete_confirm">記録を削除</string>
+    <string name="history_delete_message">%1$d 件の記録とキャッシュを削除します。元に戻せません。</string>
+    <string name="history_delete_action">削除</string>
+    <string name="history_cache_missing">キャッシュされたワールドがないため実行できません。</string>
 </resources>
 

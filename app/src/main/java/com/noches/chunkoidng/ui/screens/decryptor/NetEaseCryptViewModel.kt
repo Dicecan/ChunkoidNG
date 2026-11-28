@@ -125,6 +125,49 @@ class NetEaseCryptViewModel(application: Application) : AndroidViewModel(applica
         }
     }
 
+    fun prepareFromLocal(path: String, mode: CryptMode) {
+        if (path.isBlank()) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    mode = mode,
+                    stage = CryptUiStage.STAGING,
+                    stagingProgress = 0,
+                    stagingMessage = getApplication<Application>().getString(R.string.crypt_staging_reading_dir)
+                )
+            }
+
+            val result = withContext(Dispatchers.IO) {
+                try {
+                    val source = File(path)
+                    if (!source.exists()) {
+                        return@withContext Result.failure(Exception(path))
+                    }
+                    if (stagingInputDir.exists()) stagingInputDir.deleteRecursively()
+                    stagingInputDir.mkdirs()
+                    source.listFiles()?.forEach { child ->
+                        child.copyRecursively(File(stagingInputDir, child.name), overwrite = true)
+                    }
+                    Result.success(Unit)
+                } catch (e: Exception) {
+                    Result.failure(e)
+                }
+            }
+
+            result.fold(
+                onSuccess = { startProcessing() },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(
+                            stage = CryptUiStage.ERROR,
+                            errorMessage = getApplication<Application>().getString(R.string.crypt_error_dir_read, err.message ?: "")
+                        )
+                    }
+                }
+            )
+        }
+    }
+
     fun handleArchiveSelected(archiveUri: Uri) {
         viewModelScope.launch {
             _uiState.update {
@@ -331,7 +374,8 @@ class NetEaseCryptViewModel(application: Application) : AndroidViewModel(applica
                         sourcePlatform = getApplication<Application>().getString(R.string.decrypt_platform_source),
                         targetPlatform = if (state.mode == CryptMode.DECRYPT) getApplication<Application>().getString(R.string.decrypt_platform_decrypted) else getApplication<Application>().getString(R.string.decrypt_platform_encrypted),
                         durationMs = state.durationMs,
-                        icon = null
+                        icon = null,
+                        sourceWorldDir = state.outputWorldDir?.let(::File)
                     )
                 }
                 withContext(Dispatchers.IO) { historyManager.updateExportLocation(historyId, uri.toString()) }

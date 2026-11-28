@@ -1036,5 +1036,18 @@
     <string name="crypt_key_hex">Key (Hex)</string>
     <string name="crypt_leveldb_verified">LevelDB Verified</string>
     <string name="console_cmd_help">help</string>
+    <string name="history_selected_count">%1$d selected</string>
+    <string name="history_select_mode">Select</string>
+    <string name="history_delete_selected">Delete selected</string>
+    <string name="history_detail_export_archive">Export as archive</string>
+    <string name="history_detail_export_folder">Export to folder</string>
+    <string name="history_detail_import_game">Import into game</string>
+    <string name="history_detail_encrypt">Encrypt as NetEase world</string>
+    <string name="history_detail_decrypt">Decrypt to international world</string>
+    <string name="history_detail_delete">Delete this record</string>
+    <string name="history_delete_confirm">Delete records</string>
+    <string name="history_delete_message">Delete %1$d record(s) and their cached worlds? This cannot be undone.</string>
+    <string name="history_delete_action">Delete</string>
+    <string name="history_cache_missing">Cached world is missing, so this action is unavailable.</string>
 </resources>
 
