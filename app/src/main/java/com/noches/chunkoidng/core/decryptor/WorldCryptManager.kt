@@ -158,16 +158,26 @@ class WorldCryptManager(private val context: Context) {
             return@flow
         }
         val duration = System.currentTimeMillis() - startTime
+        val targetDir = workspaceCryptDir
+        targetDir.parentFile?.mkdirs()
+        val backupDir = File(targetDir.parentFile, "${targetDir.name}.bak.${System.currentTimeMillis()}")
+        var oldMoved = false
         try {
-            val targetDir = workspaceCryptDir
-            targetDir.parentFile?.mkdirs()
-            if (targetDir.exists()) targetDir.deleteRecursively()
+            if (targetDir.exists()) {
+                check(targetDir.renameTo(backupDir)) { context.getString(R.string.crypt_error_commit_output, "") }
+                oldMoved = true
+            }
             check(taskDir.renameTo(targetDir)) { context.getString(R.string.crypt_error_commit_output, "") }
         } catch (e: Exception) {
+            if (oldMoved) {
+                targetDir.deleteRecursively()
+                backupDir.renameTo(targetDir)
+            }
             taskDir.deleteRecursively()
             emit(CryptEvent.Failure(context.getString(R.string.crypt_error_commit_output, e.message ?: "")))
             return@flow
         }
+        if (oldMoved) backupDir.deleteRecursively()
         val modeTitle = context.getString(mode.nameRes)
         emit(CryptEvent.Progress(100, "", context.getString(R.string.crypt_status_mode_completed, modeTitle)))
         emit(CryptEvent.LogOutput(context.getString(R.string.crypt_log_success_detail, duration / 1000.0, processedCount)))
