@@ -394,7 +394,10 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 conversionProgress = 0,
                 conversionStageText = l10n.getString(R.string.converter_stage_starting),
                 conversionLogs = emptyList(),
-                startTimestamp = System.currentTimeMillis()
+                startTimestamp = System.currentTimeMillis(),
+                latestHistoryId = null,
+                exportedUri = null,
+                errorMessage = null
             )
         }
 
