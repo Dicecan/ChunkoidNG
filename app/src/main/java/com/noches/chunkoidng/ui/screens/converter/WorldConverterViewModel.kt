@@ -90,6 +90,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
             val binder = service as? ConversionForegroundService.LocalBinder
             boundService = binder?.getService()
+            restoreRunningTask()
             observeService()
             pendingConfig?.let { config ->
                 pendingConfig = null
@@ -106,6 +107,39 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         _uiState.update { it.copy(keepOriginalNbt = prefs.keepOriginalNbt) }
         val intent = Intent(application, ConversionForegroundService::class.java)
         application.bindService(intent, serviceConnection, Context.BIND_AUTO_CREATE)
+    }
+
+    private fun restoreRunningTask() {
+        val s = boundService ?: return
+        if (!s.isRunning.value) return
+        val taskId = s.activeTaskId.value ?: return
+        val config = s.activeConfig.value
+        activeTaskId = taskId
+        _uiState.update {
+            it.copy(
+                stage = ConverterStage.CONVERTING,
+                conversionProgress = s.progressPercent.value,
+                conversionStageText = s.statusMessage.value,
+                conversionLogs = emptyList(),
+                startTimestamp = s.startedAt.value,
+                targetFormat = config?.targetFormat ?: it.targetFormat,
+                overrideWorldName = config?.overrideWorldName?.takeIf { name -> name.isNotBlank() } ?: it.overrideWorldName,
+                latestHistoryId = null,
+                exportedUri = null,
+                errorMessage = null
+            )
+        }
+        if (config != null) {
+            viewModelScope.launch {
+                val world = withContext(Dispatchers.IO) { WorldMetadataReader.inspectWorld(config.inputDir) }
+                _uiState.update {
+                    it.copy(
+                        worldInfo = world,
+                        overrideWorldName = it.overrideWorldName.ifBlank { world.name }
+                    )
+                }
+            }
+        }
     }
 
     private fun observeService() {

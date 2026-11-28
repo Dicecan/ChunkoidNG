@@ -54,6 +54,15 @@ class ConversionForegroundService : Service() {
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
+    private val _activeTaskId = MutableStateFlow<String?>(null)
+    val activeTaskId: StateFlow<String?> = _activeTaskId.asStateFlow()
+
+    private val _activeConfig = MutableStateFlow<ConversionConfig?>(null)
+    val activeConfig: StateFlow<ConversionConfig?> = _activeConfig.asStateFlow()
+
+    private val _startedAt = MutableStateFlow(0L)
+    val startedAt: StateFlow<Long> = _startedAt.asStateFlow()
+
     private val _events = MutableSharedFlow<ConversionEvent>(replay = 50)
     val events: SharedFlow<ConversionEvent> = _events.asSharedFlow()
 
@@ -83,6 +92,9 @@ class ConversionForegroundService : Service() {
     private fun startConversionInternal(config: ConversionConfig) {
         val l10n = LocaleHelper.localizedContext(this)
 
+        _activeTaskId.value = config.taskId
+        _activeConfig.value = config
+        _startedAt.value = System.currentTimeMillis()
         _isRunning.value = true
         _progressPercent.value = 0
         _statusMessage.value = l10n.getString(R.string.service_initializing)
@@ -138,12 +150,18 @@ class ConversionForegroundService : Service() {
         conversionJob?.cancel()
         _statusMessage.value = l10n.getString(R.string.service_cancelled)
         _isRunning.value = false
+        _activeTaskId.value = null
+        _activeConfig.value = null
+        _startedAt.value = 0L
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
 
     private fun finishService(success: Boolean) {
         _isRunning.value = false
+        _activeTaskId.value = null
+        _activeConfig.value = null
+        _startedAt.value = 0L
         releaseWakeLock()
         stopForeground(if (success) STOP_FOREGROUND_DETACH else STOP_FOREGROUND_REMOVE)
     }
