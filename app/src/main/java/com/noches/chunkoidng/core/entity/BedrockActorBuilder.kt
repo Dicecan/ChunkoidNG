@@ -11,6 +11,7 @@ object BedrockActorBuilder {
     private const val FALLING_BLOCK = "minecraft:falling_block"
     private const val COMMAND_BLOCK_MINECART = "minecraft:command_block_minecart"
     private const val EVOCATION_FANG = "minecraft:evocation_fang"
+    private const val ARMOR_STAND = "minecraft:armor_stand"
     private const val MIN_COORD = -30_000_000.0
     private const val MAX_COORD = 30_000_000.0
     private const val MAX_MOTION = 10.0
@@ -268,6 +269,9 @@ object BedrockActorBuilder {
                         actor["Warmup"] = NbtInt(warmup)
                     }
                 }
+                if (identifier == ARMOR_STAND) {
+                    applyArmorStandPose(actor, javaEntity)
+                }
             }
         }
 
@@ -281,6 +285,55 @@ object BedrockActorBuilder {
 
         return actor
     }
+
+    private fun applyArmorStandPose(actor: NbtCompound, javaEntity: NbtCompound) {
+        val pose = javaEntity.getNullableCompound("Pose") ?: return
+        val parts = arrayOf("Body", "Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg")
+        val actual = FloatArray(18)
+        for ((i, part) in parts.withIndex()) {
+            val list = pose.getNullableFloatList(part)
+            for (j in 0 until 3) {
+                val value = list?.getOrNull(j)?.value
+                actual[i * 3 + j] = if (value != null && value.isFinite()) value else 0f
+            }
+        }
+
+        var bestIndex = 0
+        var bestDistance = Long.MAX_VALUE
+        for ((index, candidate) in ARMOR_STAND_POSES.withIndex()) {
+            var distance = 0L
+            for (i in 0 until 18) {
+                var diff = (actual[i] - candidate[i]).toDouble()
+                diff = ((diff + 180.0) % 360.0 + 360.0) % 360.0 - 180.0
+                distance += (diff * diff).toLong()
+            }
+            if (distance < bestDistance) {
+                bestDistance = distance
+                bestIndex = index
+            }
+        }
+
+        val bedrockPose = NbtCompound()
+        bedrockPose["PoseIndex"] = NbtInt(bestIndex)
+        bedrockPose["LastSignal"] = NbtInt(0)
+        actor["Pose"] = bedrockPose
+    }
+
+    private val ARMOR_STAND_POSES: Array<FloatArray> = arrayOf(
+        floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, -10f, 0f, -10f, -1f, 0f, -1f, -15f, 0f, 10f, 1f, 0f, 1f),
+        floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
+        floatArrayOf(0f, 0f, 2f, 15f, 0f, 0f, -30f, 15f, 15f, -1f, 0f, -1f, -60f, -20f, -10f, 1f, 0f, 1f),
+        floatArrayOf(0f, 0f, 2f, -5f, 0f, 0f, 10f, 0f, -5f, -3f, -3f, -3f, -60f, 20f, -10f, 3f, 3f, 3f),
+        floatArrayOf(0f, 0f, -2f, -15f, 0f, 0f, 20f, 0f, -10f, 5f, -3f, -3f, -110f, 50f, 0f, -5f, 3f, 3f),
+        floatArrayOf(0f, 0f, 0f, -15f, 0f, 0f, -110f, 35f, 0f, 5f, -3f, -3f, -110f, -35f, 0f, -5f, 3f, 3f),
+        floatArrayOf(0f, 0f, 0f, -15f, 0f, 0f, -110f, -35f, 0f, 5f, -3f, -3f, -110f, 35f, 0f, -5f, 3f, 3f),
+        floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 10f, 0f, -5f, -1f, 0f, -1f, -70f, -40f, 0f, 1f, 0f, 1f),
+        floatArrayOf(0f, 0f, 0f, 16f, 20f, 0f, 4f, 8f, 237f, -14f, -18f, -16f, 246f, 0f, 89f, 8f, 20f, 4f),
+        floatArrayOf(0f, 0f, 0f, -10f, 0f, -5f, -105f, 0f, 0f, 7f, 0f, 0f, -100f, 0f, 0f, -46f, 0f, 0f),
+        floatArrayOf(0f, 22f, 0f, -5f, 18f, 0f, 8f, 0f, -114f, -111f, 55f, 0f, 0f, 84f, 111f, 0f, 23f, -13f),
+        floatArrayOf(0f, -18f, 0f, -10f, -20f, 0f, 0f, 0f, -112f, 0f, 0f, 13f, 8f, 90f, 111f, -119f, -42f, 0f),
+        floatArrayOf(0f, 8f, 0f, -4f, 67f, 0f, 16f, 32f, -8f, 0f, -75f, -8f, -99f, 63f, 0f, 4f, 63f, 8f)
+    )
 
     private fun isMinecart(identifier: String): Boolean {
         return identifier == "minecraft:minecart" || identifier.endsWith("_minecart")
