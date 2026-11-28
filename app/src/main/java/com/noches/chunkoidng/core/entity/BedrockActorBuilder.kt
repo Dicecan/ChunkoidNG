@@ -319,7 +319,7 @@ object BedrockActorBuilder {
         actor["Pose"] = bedrockPose
     }
 
-    private val ARMOR_STAND_POSES: Array<FloatArray> = arrayOf(
+    internal val ARMOR_STAND_POSES: Array<FloatArray> = arrayOf(
         floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, -10f, 0f, -10f, -1f, 0f, -1f, -15f, 0f, 10f, 1f, 0f, 1f),
         floatArrayOf(0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f, 0f),
         floatArrayOf(0f, 0f, 2f, 15f, 0f, 0f, -30f, 15f, 15f, -1f, 0f, -1f, -60f, -20f, -10f, 1f, 0f, 1f),

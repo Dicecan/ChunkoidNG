@@ -162,6 +162,7 @@ object JavaEntityBuilder {
             "minecraft:villager", "minecraft:villager_v2",
             "minecraft:zombie_villager", "minecraft:zombie_villager_v2" -> villager(javaEntity, bedrockActor, definitions, options)
             "minecraft:item" -> item(javaEntity, bedrockActor, options)
+            "minecraft:armor_stand" -> armorStand(javaEntity, bedrockActor)
             "minecraft:xp_orb" -> xpOrb(javaEntity, bedrockActor)
             "minecraft:falling_block" -> fallingBlock(javaEntity, bedrockActor)
             "minecraft:tnt" -> tnt(javaEntity, bedrockActor, options)
@@ -265,6 +266,25 @@ object JavaEntityBuilder {
         if (isTamed) {
             javaEntity["Tamed"] = NbtByte(1)
         }
+    }
+
+    private fun armorStand(javaEntity: NbtCompound, bedrockActor: NbtCompound) {
+        val poseIndex = bedrockActor.getNullableCompound("Pose")
+            ?.getNullableInt("PoseIndex") ?: -1
+        if (poseIndex in BedrockActorBuilder.ARMOR_STAND_POSES.indices) {
+            val values = BedrockActorBuilder.ARMOR_STAND_POSES[poseIndex]
+            val parts = arrayOf("Body", "Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg")
+            val javaPose = NbtCompound()
+            for ((i, part) in parts.withIndex()) {
+                javaPose[part] = NbtList(
+                    NbtFloat(values[i * 3]),
+                    NbtFloat(values[i * 3 + 1]),
+                    NbtFloat(values[i * 3 + 2])
+                )
+            }
+            javaEntity["Pose"] = javaPose
+        }
+        javaEntity["ShowArms"] = NbtByte(1)
     }
 
     private fun mooshroom(javaEntity: NbtCompound, bedrockActor: NbtCompound, definitions: List<String>) {
