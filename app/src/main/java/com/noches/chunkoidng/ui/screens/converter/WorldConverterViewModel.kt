@@ -2,12 +2,15 @@ package com.noches.chunkoidng.ui.screens.converter
 
 import android.app.Application
 import com.noches.chunkoidng.R
+import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.content.ServiceConnection
 import android.net.Uri
 import android.os.IBinder
+import androidx.core.content.FileProvider
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.noches.chunkoidng.core.conversion.ChunkerFormat
@@ -32,6 +35,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 
 enum class ConverterStage {
     SELECT_SOURCE,
@@ -66,6 +70,7 @@ data class ConverterUiState(
 
     val exportedUri: Uri? = null,
     val isExporting: Boolean = false,
+    val isImporting: Boolean = false,
     val errorMessage: String? = null,
     val latestHistoryId: String? = null
 )
@@ -475,6 +480,37 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 onDone(exportedUri)
             }.onFailure { error ->
                 _uiState.update { it.copy(errorMessage = l10n.getString(R.string.converter_error_export, error.message ?: "")) }
+            }
+        }
+    }
+
+    fun importToMinecraft(onError: (String) -> Unit) {
+        val s = _uiState.value
+        if (s.stage != ConverterStage.COMPLETED || !s.targetFormat.platform.isBedrock || s.isImporting) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isImporting = true) }
+            try {
+                val app = getApplication<Application>()
+                val name = s.overrideWorldName.ifBlank { s.worldInfo?.name ?: "Converted_World" }
+                val safeName = name.replace(Regex("[\\\\/:*?\"<>|]"), "_").ifBlank { "Converted_World" }
+                val importDir = File(app.cacheDir, "import").apply { mkdirs() }
+                importDir.listFiles()?.forEach { it.deleteRecursively() }
+                val zipFile = File(importDir, "$safeName.mcworld")
+                archiveManager.zipDirectoryToFile(archiveManager.outputDir, zipFile)
+                val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", zipFile)
+                val intent = Intent(Intent.ACTION_VIEW).apply {
+                    setDataAndType(uri, "application/octet-stream")
+                    setPackage("com.mojang.minecraftpe")
+                    addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+                    clipData = ClipData.newRawUri("", uri)
+                }
+                app.startActivity(intent)
+            } catch (e: ActivityNotFoundException) {
+                onError(l10n.getString(R.string.converter_import_missing_app))
+            } catch (e: Exception) {
+                onError(l10n.getString(R.string.converter_import_failed, e.message ?: ""))
+            } finally {
+                _uiState.update { it.copy(isImporting = false) }
             }
         }
     }

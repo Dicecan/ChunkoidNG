@@ -112,6 +112,9 @@
     <string name="converter_converted_to">已转换为 %1$s</string>
     <string name="converter_export_dir">导出到文件夹 (解包)</string>
     <string name="converter_export_archive">导出为压缩包 (%1$s)</string>
+    <string name="converter_import_minecraft">导入 Minecraft</string>
+    <string name="converter_import_missing_app">未安装 Minecraft PE</string>
+    <string name="converter_import_failed">导入失败: %1$s</string>
     <string name="converter_convert_another">转换其他世界</string>
     <string name="converter_failed">转换失败</string>
 

@@ -112,6 +112,9 @@
     <string name="converter_converted_to">%1$s に変換されました</string>
     <string name="converter_export_dir">フォルダにエクスポート</string>
     <string name="converter_export_archive">アーカイブとしてエクスポート (%1$s)</string>
+    <string name="converter_import_minecraft">Minecraft にインポート</string>
+    <string name="converter_import_missing_app">Minecraft PE がインストールされていません</string>
+    <string name="converter_import_failed">インポートに失敗しました: %1$s</string>
     <string name="converter_convert_another">別のワールドを変換</string>
     <string name="converter_failed">変換に失敗しました</string>
 

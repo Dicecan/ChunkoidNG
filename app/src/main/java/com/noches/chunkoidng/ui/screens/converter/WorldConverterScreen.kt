@@ -36,6 +36,7 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CleaningServices
 import androidx.compose.material.icons.outlined.ContentCopy
@@ -235,6 +236,7 @@ fun WorldConverterScreen(
                         CompletedView(
                             targetFormat = uiState.targetFormat,
                             isExporting = uiState.isExporting,
+                            isImporting = uiState.isImporting,
                             onExportDirectory = {
                                 packAsArchiveExport = false
                                 exportLauncher.launch(null)
@@ -242,6 +244,11 @@ fun WorldConverterScreen(
                             onExportArchive = {
                                 packAsArchiveExport = true
                                 exportLauncher.launch(null)
+                            },
+                            onImportMinecraft = {
+                                viewModel.importToMinecraft { message ->
+                                    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+                                }
                             },
                             onNewConversion = { viewModel.reset() }
                         )
@@ -747,8 +754,10 @@ private fun ConvertingView(
 private fun CompletedView(
     targetFormat: ChunkerFormat,
     isExporting: Boolean,
+    isImporting: Boolean,
     onExportDirectory: () -> Unit,
     onExportArchive: () -> Unit,
+    onImportMinecraft: () -> Unit,
     onNewConversion: () -> Unit
 ) {
     Column(
@@ -788,6 +797,19 @@ private fun CompletedView(
             Icon(Icons.Outlined.FolderZip, contentDescription = null)
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.converter_export_archive, if(targetFormat.platform.isBedrock) ".mcworld" else ".zip"), fontSize = 16.sp)
+        }
+        if (targetFormat.platform.isBedrock) {
+            Spacer(modifier = Modifier.height(16.dp))
+            Button(
+                onClick = onImportMinecraft,
+                modifier = Modifier.fillMaxWidth().height(52.dp),
+                shape = ExpressiveShapes.medium,
+                enabled = !isExporting && !isImporting
+            ) {
+                Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.converter_import_minecraft), fontSize = 16.sp)
+            }
         }
 
         Spacer(modifier = Modifier.height(24.dp))

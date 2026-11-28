@@ -112,6 +112,9 @@
     <string name="converter_converted_to">Converted to %1$s</string>
     <string name="converter_export_dir">Export to Folder</string>
     <string name="converter_export_archive">Export as Archive (%1$s)</string>
+    <string name="converter_import_minecraft">Import to Minecraft</string>
+    <string name="converter_import_missing_app">Minecraft PE is not installed</string>
+    <string name="converter_import_failed">Import failed: %1$s</string>
     <string name="converter_convert_another">Convert Another World</string>
     <string name="converter_failed">Conversion Failed</string>
 
