@@ -91,6 +91,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     private var logsJob: Job? = null
     private var pendingConfig: ConversionConfig? = null
     private var activeTaskId: String? = null
+    private var handoffSuppressed = false
 
     private val serviceConnection = object : ServiceConnection {
         override fun onServiceConnected(name: ComponentName?, service: IBinder?) {
@@ -102,7 +103,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 pendingConfig = null
                 boundService?.startConversion(config)
             }
-            if (activeTaskId == null && _uiState.value.stage == ConverterStage.SELECT_SOURCE) {
+            if (!handoffSuppressed && activeTaskId == null && _uiState.value.stage == ConverterStage.SELECT_SOURCE) {
                 loadPreStagedWorld()
             }
         }
@@ -119,6 +120,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     private fun restoreTaskState() {
+        if (handoffSuppressed) return
         val s = boundService ?: return
         val taskId = s.activeTaskId.value ?: return
         val config = s.activeConfig.value
@@ -144,6 +146,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
             viewModelScope.launch {
                 val world = withContext(Dispatchers.IO) { WorldMetadataReader.inspectWorld(config.inputDir) }
                 _uiState.update {
+                    if (activeTaskId != taskId) return@update it
                     it.copy(
                         worldInfo = world,
                         overrideWorldName = it.overrideWorldName.ifBlank { world.name }
@@ -304,10 +307,29 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     fun loadHandoffWorld(dirPath: String) {
-        if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) return
+        if (boundService?.isRunning?.value == true) return
+        handoffSuppressed = true
+        if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) {
+            activeTaskId = null
+            _uiState.value = ConverterUiState(
+                stage = ConverterStage.STAGING,
+                stagingProgress = 50,
+                stagingMessage = l10n.getString(R.string.converter_staging_directory)
+            )
+        }
         viewModelScope.launch(Dispatchers.IO) {
             val sourceDir = java.io.File(dirPath)
-            if (!sourceDir.isDirectory || sourceDir.listFiles().isNullOrEmpty()) return@launch
+            if (!sourceDir.isDirectory || sourceDir.listFiles().isNullOrEmpty()) {
+                withContext(Dispatchers.Main) {
+                    _uiState.update {
+                        it.copy(
+                            stage = ConverterStage.ERROR,
+                            errorMessage = l10n.getString(R.string.converter_error_dir_import, dirPath)
+                        )
+                    }
+                }
+                return@launch
+            }
             val stagedDir = archiveManager.inputDir
             if (sourceDir.canonicalPath != stagedDir.canonicalPath) {
                 if (stagedDir.exists()) stagedDir.deleteRecursively()
@@ -317,7 +339,10 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
             val world = WorldMetadataReader.inspectWorld(stagedDir)
             val defaultTarget = resolveSmartTargetFormat(world)
             withContext(Dispatchers.Main) {
-                if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) return@withContext
+                if (activeTaskId != null) return@withContext
+                if (_uiState.value.stage != ConverterStage.SELECT_SOURCE &&
+                    _uiState.value.stage != ConverterStage.STAGING
+                ) return@withContext
                 _uiState.update {
                     it.copy(
                         stage = ConverterStage.CONFIGURE,
@@ -435,6 +460,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
             convertEntities = s.convertEntities
         )
         activeTaskId = config.taskId
+        handoffSuppressed = false
 
         _uiState.update {
             it.copy(

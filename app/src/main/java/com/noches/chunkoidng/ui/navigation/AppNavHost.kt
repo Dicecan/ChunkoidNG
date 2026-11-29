@@ -206,9 +206,11 @@ fun MainAppScaffold(
                     onNavigateBack = { navController.popBackStack() },
                     sourcePath = entry.arguments?.getString("sourcePath"),
                     sourceMode = entry.arguments?.getString("sourceMode"),
+                    onNavigateToHistory = { navController.navigate("conversion_history") },
                     onNavigateToConverter = { worldDirPath ->
                         val encoded = Uri.encode(worldDirPath)
                         navController.navigate("world_converter?handoffDir=$encoded") {
+                            popUpTo(Screen.Features.route) { inclusive = false }
                             launchSingleTop = true
                         }
                     }
@@ -239,7 +241,10 @@ fun MainAppScaffold(
                     onNavigateToCrypt = { path, mode ->
                         navController.navigate(
                             "netease_crypt?sourcePath=${Uri.encode(path)}&sourceMode=$mode"
-                        )
+                        ) {
+                            popUpTo(Screen.Features.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
                     }
                 )
             }
