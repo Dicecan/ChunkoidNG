@@ -353,15 +353,15 @@ class ConversionEngine(
         val outputValid = tempOutput.exists() && tempOutput.listFiles()?.isNotEmpty() == true &&
                 (File(tempOutput, "level.dat").isFile || File(tempOutput, "db").isDirectory)
         if (isSuccess && exitCode == 0 && outputValid) {
-            if (config.outputDir.exists()) config.outputDir.deleteRecursively()
-            val committed = tempOutput.renameTo(config.outputDir) || (
-                tempOutput.copyRecursively(config.outputDir, overwrite = true).also {
-                    tempOutput.deleteRecursively()
-                }
-            )
-            check(committed) { l10n.getString(R.string.engine_error_commit_output) }
-            emit(ConversionEvent.Progress(config.taskId, 100, l10n.getString(R.string.engine_status_completed), l10n.getString(R.string.engine_status_time_elapsed, totalTime / 1000)))
-            emit(ConversionEvent.Success(config.taskId, config.outputDir, totalTime))
+            val committed = runCatching { commitOutput(tempOutput, config.outputDir, config.taskId) }.getOrDefault(false)
+            if (committed) {
+                emit(ConversionEvent.Progress(config.taskId, 100, l10n.getString(R.string.engine_status_completed), l10n.getString(R.string.engine_status_time_elapsed, totalTime / 1000)))
+                emit(ConversionEvent.Success(config.taskId, config.outputDir, totalTime))
+            } else {
+                entityExtractDeferred?.cancel()
+                tempOutput.deleteRecursively()
+                emit(ConversionEvent.Failure(config.taskId, l10n.getString(R.string.engine_error_commit_output)))
+            }
         } else {
             entityExtractDeferred?.cancel()
             tempOutput.deleteRecursively()
@@ -379,4 +379,25 @@ class ConversionEngine(
             emit(ConversionEvent.Failure(config.taskId, errorMsg, exitCode))
         }
     }.flowOn(Dispatchers.IO)
+
+    private fun commitOutput(tempOutput: File, outputDir: File, taskId: String): Boolean {
+        val backup = File(outputDir.parentFile, "${outputDir.name}.bak.$taskId")
+        if (backup.exists()) backup.deleteRecursively()
+        val hadOld = outputDir.exists()
+        if (hadOld && !outputDir.renameTo(backup)) return false
+
+        val copied = tempOutput.renameTo(outputDir) || runCatching {
+            tempOutput.copyRecursively(outputDir, overwrite = true).also {
+                if (it) tempOutput.deleteRecursively()
+            }
+        }.getOrDefault(false)
+
+        if (!copied) {
+            outputDir.deleteRecursively()
+            if (hadOld) backup.renameTo(outputDir)
+            return false
+        }
+        if (hadOld) backup.deleteRecursively()
+        return true
+    }
 }

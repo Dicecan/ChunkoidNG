@@ -54,6 +54,18 @@ class ConversionForegroundService : Service() {
     private val _isRunning = MutableStateFlow(false)
     val isRunning: StateFlow<Boolean> = _isRunning.asStateFlow()
 
+    private val _activeTaskId = MutableStateFlow<String?>(null)
+    val activeTaskId: StateFlow<String?> = _activeTaskId.asStateFlow()
+
+    private val _activeConfig = MutableStateFlow<ConversionConfig?>(null)
+    val activeConfig: StateFlow<ConversionConfig?> = _activeConfig.asStateFlow()
+
+    private val _startedAt = MutableStateFlow(0L)
+    val startedAt: StateFlow<Long> = _startedAt.asStateFlow()
+
+    private val _recentLogs = MutableStateFlow<List<String>>(emptyList())
+    val recentLogs: StateFlow<List<String>> = _recentLogs.asStateFlow()
+
     private val _events = MutableSharedFlow<ConversionEvent>(replay = 50)
     val events: SharedFlow<ConversionEvent> = _events.asSharedFlow()
 
@@ -72,6 +84,13 @@ class ConversionForegroundService : Service() {
 
     override fun onBind(intent: Intent?): IBinder = binder
 
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent?.action == ACTION_CANCEL_CONVERSION) {
+            cancelConversion()
+        }
+        return START_NOT_STICKY
+    }
+
     fun startConversion(config: ConversionConfig) {
         if (_isRunning.value) {
             serviceScope.launch { _events.emit(ConversionEvent.Failure(config.taskId, getString(R.string.service_task_running))) }
@@ -83,9 +102,13 @@ class ConversionForegroundService : Service() {
     private fun startConversionInternal(config: ConversionConfig) {
         val l10n = LocaleHelper.localizedContext(this)
 
+        _activeTaskId.value = config.taskId
+        _activeConfig.value = config
+        _startedAt.value = System.currentTimeMillis()
         _isRunning.value = true
         _progressPercent.value = 0
         _statusMessage.value = l10n.getString(R.string.service_initializing)
+        _recentLogs.value = emptyList()
         acquireWakeLock()
 
         val notification = buildNotification(l10n.getString(R.string.service_starting_engine), 0, indeterminate = true)
@@ -113,15 +136,17 @@ class ConversionForegroundService : Service() {
                         is ConversionEvent.Success -> {
                             _progressPercent.value = 100
                             _statusMessage.value = l10n.getString(R.string.service_completed_status)
-                            updateNotification(l10n.getString(R.string.service_completed_notif), 100, false)
+                            updateNotification(l10n.getString(R.string.service_completed_notif), 100, false, showCancel = false)
                             finishService(success = true)
                         }
                         is ConversionEvent.Failure -> {
                             _statusMessage.value = l10n.getString(R.string.service_failed_status, event.error)
-                            updateNotification(l10n.getString(R.string.service_failed_notif), 0, false)
+                            updateNotification(l10n.getString(R.string.service_failed_notif), 0, false, showCancel = false)
                             finishService(success = false)
                         }
-                        is ConversionEvent.LogOutput -> {}
+                        is ConversionEvent.LogOutput -> {
+                            _recentLogs.value = (_recentLogs.value + event.line).takeLast(MAX_RECENT_LOGS)
+                        }
                     }
                 }
             } catch (e: Exception) {
@@ -138,6 +163,10 @@ class ConversionForegroundService : Service() {
         conversionJob?.cancel()
         _statusMessage.value = l10n.getString(R.string.service_cancelled)
         _isRunning.value = false
+        _activeTaskId.value = null
+        _activeConfig.value = null
+        _startedAt.value = 0L
+        _recentLogs.value = emptyList()
         releaseWakeLock()
         stopForeground(STOP_FOREGROUND_REMOVE)
     }
@@ -145,7 +174,15 @@ class ConversionForegroundService : Service() {
     private fun finishService(success: Boolean) {
         _isRunning.value = false
         releaseWakeLock()
-        stopForeground(if (success) STOP_FOREGROUND_DETACH else STOP_FOREGROUND_REMOVE)
+        if (success) {
+            // Keep task information so the converter screen and notification can still show the result.
+            stopForeground(STOP_FOREGROUND_DETACH)
+        } else {
+            _activeTaskId.value = null
+            _activeConfig.value = null
+            _startedAt.value = 0L
+            stopForeground(STOP_FOREGROUND_REMOVE)
+        }
     }
 
     private fun createNotificationChannel() {
@@ -162,30 +199,51 @@ class ConversionForegroundService : Service() {
         }
     }
 
-    private fun buildNotification(statusText: String, progress: Int, indeterminate: Boolean): Notification {
+    private fun buildNotification(
+        statusText: String,
+        progress: Int,
+        indeterminate: Boolean,
+        showCancel: Boolean = true
+    ): Notification {
         val launchIntent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP
+            putExtra(EXTRA_OPEN_CONVERTER, true)
         }
         val pendingIntent = PendingIntent.getActivity(
             this, 0, launchIntent,
             PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
         )
 
-        return NotificationCompat.Builder(this, CHANNEL_ID)
+        val builder = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle(getString(R.string.service_notif_title))
             .setContentText(statusText)
             .setSmallIcon(R.drawable.ic_app_logo)
             .setContentIntent(pendingIntent)
-            .setOngoing(true)
             .setOnlyAlertOnce(true)
             .setProgress(100, progress, indeterminate)
-            .build()
+            .setAutoCancel(!showCancel)
+            .setOngoing(showCancel)
+
+        if (showCancel) {
+            val cancelIntent = Intent(this, ConversionForegroundService::class.java).setAction(ACTION_CANCEL_CONVERSION)
+            val cancelPending = PendingIntent.getService(
+                this, 1, cancelIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) PendingIntent.FLAG_IMMUTABLE else 0)
+            )
+            builder.addAction(
+                R.drawable.ic_app_logo,
+                getString(R.string.service_cancel_action),
+                cancelPending
+            )
+        }
+
+        return builder.build()
     }
 
-    private fun updateNotification(statusText: String, progress: Int, indeterminate: Boolean) {
+    private fun updateNotification(statusText: String, progress: Int, indeterminate: Boolean, showCancel: Boolean = true) {
         try {
             val manager = getSystemService(Context.NOTIFICATION_SERVICE) as? NotificationManager
-            manager?.notify(NOTIFICATION_ID, buildNotification(statusText, progress, indeterminate))
+            manager?.notify(NOTIFICATION_ID, buildNotification(statusText, progress, indeterminate, showCancel))
         } catch (_: Exception) {}
     }
 
@@ -195,7 +253,7 @@ class ConversionForegroundService : Service() {
         if (now - lastNotificationAt < 250L && progress < 100) return
         lastNotificationAt = now
         lastNotificationPercent = progress
-        updateNotification(statusText, progress, false)
+        updateNotification(statusText, progress, false, showCancel = true)
     }
 
     private fun acquireWakeLock() {
@@ -221,7 +279,10 @@ class ConversionForegroundService : Service() {
     }
 
     companion object {
+        const val ACTION_CANCEL_CONVERSION = "com.noches.chunkoidng.action.CANCEL_CONVERSION"
+        const val EXTRA_OPEN_CONVERTER = "com.noches.chunkoidng.extra.OPEN_CONVERTER"
         private const val CHANNEL_ID = "chunkoid_conversion_channel"
         private const val NOTIFICATION_ID = 2001
+        private const val MAX_RECENT_LOGS = 500
     }
 }

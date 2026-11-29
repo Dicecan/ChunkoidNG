@@ -43,6 +43,20 @@ object JavaEntityBuilder {
 
     private val FROG_VARIANTS = listOf("temperate", "warm", "cold")
 
+    private val VILLAGER_BY_VARIANT = mapOf(
+        0 to "none", 1 to "farmer", 2 to "fisherman", 3 to "shepherd",
+        4 to "fletcher", 5 to "librarian", 6 to "cartographer", 7 to "cleric",
+        8 to "armorer", 9 to "weaponsmith", 10 to "toolsmith", 11 to "butcher",
+        12 to "leatherworker", 13 to "mason", 14 to "nitwit"
+    )
+
+    private val VILLAGER_BIOMES = setOf("plains", "desert", "jungle", "savanna", "snow", "swamp", "taiga")
+
+    private val VILLAGER_BIOME_BY_MARK = mapOf(
+        1 to "desert", 2 to "jungle", 3 to "savanna",
+        4 to "snow", 5 to "swamp", 6 to "taiga"
+    )
+
     fun build(bedrockActor: NbtCompound, options: JavaTargetOptions = JavaTargetOptions()): NbtCompound? {
         val bedrockId = bedrockActor.getNullableString("identifier") ?: return null
 
@@ -140,7 +154,10 @@ object JavaEntityBuilder {
 
         val definitions = bedrockActor.getNullableStringList("definitions")?.map { it.value } ?: emptyList()
 
-        val isBaby = definitions.any { it.contains("baby") } || getInt(bedrockActor, "Age", 0) < 0
+        val isBaby = definitions.any {
+            val token = it.removePrefix("+")
+            token == "baby" || token == "minecraft:baby"
+        } || getInt(bedrockActor, "Age", 0) < 0
         if (isBaby) {
             javaEntity["IsBaby"] = NbtByte(1)
             javaEntity["Age"] = NbtInt(-24000)
@@ -162,6 +179,7 @@ object JavaEntityBuilder {
             "minecraft:villager", "minecraft:villager_v2",
             "minecraft:zombie_villager", "minecraft:zombie_villager_v2" -> villager(javaEntity, bedrockActor, definitions, options)
             "minecraft:item" -> item(javaEntity, bedrockActor, options)
+            "minecraft:armor_stand" -> armorStand(javaEntity, bedrockActor)
             "minecraft:xp_orb" -> xpOrb(javaEntity, bedrockActor)
             "minecraft:falling_block" -> fallingBlock(javaEntity, bedrockActor)
             "minecraft:tnt" -> tnt(javaEntity, bedrockActor, options)
@@ -265,6 +283,25 @@ object JavaEntityBuilder {
         if (isTamed) {
             javaEntity["Tamed"] = NbtByte(1)
         }
+    }
+
+    private fun armorStand(javaEntity: NbtCompound, bedrockActor: NbtCompound) {
+        val poseIndex = bedrockActor.getNullableCompound("Pose")
+            ?.getNullableInt("PoseIndex") ?: -1
+        if (poseIndex in BedrockActorBuilder.ARMOR_STAND_POSES.indices) {
+            val values = BedrockActorBuilder.ARMOR_STAND_POSES[poseIndex]
+            val parts = arrayOf("Body", "Head", "LeftArm", "LeftLeg", "RightArm", "RightLeg")
+            val javaPose = NbtCompound()
+            for ((i, part) in parts.withIndex()) {
+                javaPose[part] = NbtList(
+                    NbtFloat(values[i * 3]),
+                    NbtFloat(values[i * 3 + 1]),
+                    NbtFloat(values[i * 3 + 2])
+                )
+            }
+            javaEntity["Pose"] = javaPose
+        }
+        javaEntity["ShowArms"] = NbtByte(1)
     }
 
     private fun mooshroom(javaEntity: NbtCompound, bedrockActor: NbtCompound, definitions: List<String>) {
@@ -388,7 +425,7 @@ object JavaEntityBuilder {
 
         for (def in definitions) {
             val clean = def.removePrefix("+").removePrefix(NAMESPACE)
-            if (clean.endsWith("_villager")) {
+            if (clean.endsWith("_villager") && clean.removeSuffix("_villager") in VILLAGER_BIOMES) {
                 type = clean.removeSuffix("_villager")
             } else if (clean in listOf(
                     "armorer", "butcher", "cartographer", "cleric", "farmer",
@@ -397,6 +434,15 @@ object JavaEntityBuilder {
                 )) {
                 profession = clean
             }
+        }
+
+        if (profession == "none") {
+            val variant = getInt(bedrockActor, "Variant", -1)
+            profession = VILLAGER_BY_VARIANT[variant] ?: profession
+        }
+        if (type == "plains") {
+            val mark = getInt(bedrockActor, "MarkVariant", -1)
+            if (mark > 0) type = VILLAGER_BIOME_BY_MARK[mark] ?: type
         }
 
         val tier = getInt(bedrockActor, "TradeTier", 0)

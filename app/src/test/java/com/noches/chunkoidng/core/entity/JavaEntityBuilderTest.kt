@@ -81,8 +81,10 @@ class JavaEntityBuilderTest {
             this["TradeTier"] = NbtInt(2)
             this["TradeExperience"] = NbtInt(250)
             val defs = NbtList<NbtString>().apply {
-                add(NbtString("+minecraft:farmer"))
-                add(NbtString("+minecraft:desert_villager"))
+                add(NbtString("+farmer"))
+                add(NbtString("+desert_villager"))
+                add(NbtString("+adult"))
+                add(NbtString("-baby"))
             }
             this["definitions"] = defs
         }
@@ -98,6 +100,31 @@ class JavaEntityBuilderTest {
         assertEquals(3, vData.getNullableInt("level"))
 
         assertEquals(250, javaVillager.getNullableInt("Xp"))
+    }
+
+    @Test
+    fun testVillagerVariantFallbackAndNegativeBaby() {
+        val bedrockVillager = NbtCompound().apply {
+            this["identifier"] = NbtString("minecraft:villager_v2")
+            this["UniqueID"] = NbtLong(7778L)
+            this["Variant"] = NbtInt(5)
+            this["MarkVariant"] = NbtInt(3)
+            val defs = NbtList<NbtString>().apply {
+                add(NbtString("+adult"))
+                add(NbtString("-baby"))
+            }
+            this["definitions"] = defs
+        }
+
+        val javaVillager = JavaEntityBuilder.build(bedrockVillager)
+        assertNotNull(javaVillager)
+        val vData = javaVillager!!.getNullableCompound("VillagerData")
+        assertNotNull(vData)
+        assertEquals("minecraft:librarian", vData!!.getNullableString("profession"))
+        assertEquals("minecraft:savanna", vData.getNullableString("type"))
+        assertEquals(1, vData.getNullableInt("level"))
+        assertEquals(0, javaVillager.getNullableInt("Age"))
+        assertNull(javaVillager.getNullableByte("IsBaby"))
     }
 
     @Test

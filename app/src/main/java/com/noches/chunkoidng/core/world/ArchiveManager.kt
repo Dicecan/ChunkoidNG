@@ -311,9 +311,17 @@ class ArchiveManager(private val context: Context) {
         worldName: String,
         packAsArchive: Boolean = false,
         isBedrock: Boolean = false
+    ): Result<Uri> = exportToUri(targetTreeUri, worldName, outputDir, packAsArchive, isBedrock)
+
+    suspend fun exportToUri(
+        targetTreeUri: Uri,
+        worldName: String,
+        sourceDir: File,
+        packAsArchive: Boolean,
+        isBedrock: Boolean
     ): Result<Uri> = withContext(Dispatchers.IO) {
         try {
-            if (!outputDir.exists() || outputDir.listFiles()?.isEmpty() == true) {
+            if (!sourceDir.exists() || sourceDir.listFiles()?.isEmpty() == true) {
                 return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_output_empty)))
             }
 
@@ -331,7 +339,7 @@ class ArchiveManager(private val context: Context) {
                 try {
                     val streamSuccess = SafeFileIO.openTruncatingOutputStream(context.contentResolver, docFile.uri)?.use { out ->
                         ZipOutputStream(BufferedOutputStream(out, 64 * 1024)).use { zos ->
-                            zipDirectory(outputDir, outputDir, zos)
+                            zipDirectory(sourceDir, sourceDir, zos)
                         }
                         true
                     } ?: false
@@ -349,7 +357,7 @@ class ArchiveManager(private val context: Context) {
                 val destDirDoc = treeDoc.createDirectory(safeName)
                     ?: return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_create_folder)))
 
-                val failures = copyDirToDocumentFile(outputDir, destDirDoc)
+                val failures = copyDirToDocumentFile(sourceDir, destDirDoc)
                 if (failures.isNotEmpty()) {
                     destDirDoc.delete()
                     return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_export_files, failures.take(3).joinToString())))

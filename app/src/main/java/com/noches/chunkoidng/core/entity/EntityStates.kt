@@ -112,6 +112,28 @@ object EntityStates {
         }
     }
 
+    private val VILLAGER_VARIANTS = mapOf(
+        "unskilled" to 0, "farmer" to 1, "fisherman" to 2, "shepherd" to 3,
+        "fletcher" to 4, "librarian" to 5, "cartographer" to 6, "cleric" to 7,
+        "armorer" to 8, "weaponsmith" to 9, "toolsmith" to 10, "butcher" to 11,
+        "leatherworker" to 12, "mason" to 13, "nitwit" to 14
+    )
+
+    private val VILLAGER_BIOMES = mapOf(
+        "plains" to 0, "desert" to 1, "jungle" to 2, "savanna" to 3,
+        "snow" to 4, "swamp" to 5, "taiga" to 6
+    )
+
+    private fun addRawGroup(definitions: MutableList<String>, group: String) {
+        val token = "+$group"
+        if (token !in definitions) definitions.add(token)
+    }
+
+    private fun addRawNegative(definitions: MutableList<String>, group: String) {
+        val token = "-$group"
+        if (token !in definitions) definitions.add(token)
+    }
+
     private fun villager(
         actor: NbtCompound,
         identifier: String,
@@ -120,13 +142,29 @@ object EntityStates {
     ) {
         val data = entity.getNullableCompound("VillagerData") ?: return
         val profession = data.getNullableString("profession")?.removePrefix(NAMESPACE)
-        if (!profession.isNullOrEmpty() && profession != "none") {
-            EntityVariants.addGroup(definitions, identifier, profession)
+        val professionGroup = if (profession.isNullOrEmpty() || profession == "none") {
+            "unskilled"
+        } else {
+            profession
         }
+        // Bedrock villager definitions use bare group names (+farmer, +adult), not +minecraft:.
+        addRawGroup(definitions, professionGroup)
+        actor["Variant"] = NbtInt(VILLAGER_VARIANTS[professionGroup] ?: 0)
 
         val type = data.getNullableString("type")?.removePrefix(NAMESPACE)
-        if (!type.isNullOrEmpty() && type != "plains") {
-            EntityVariants.addGroup(definitions, identifier, "${type}_villager")
+        val biomeId = VILLAGER_BIOMES[type] ?: 0
+        if (biomeId != 0) {
+            addRawGroup(definitions, "${type}_villager")
+            actor["MarkVariant"] = NbtInt(biomeId)
+        }
+
+        val isBaby = getInt(entity, "IsBaby", 0) != 0 || getInt(entity, "Age", 0) < 0
+        if (isBaby) {
+            addRawGroup(definitions, "baby")
+            addRawNegative(definitions, "adult")
+        } else {
+            addRawGroup(definitions, "adult")
+            addRawNegative(definitions, "baby")
         }
 
         val level = getInt(data, "level", 1)

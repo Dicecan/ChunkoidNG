@@ -112,6 +112,9 @@
     <string name="converter_converted_to">已转换为 %1$s</string>
     <string name="converter_export_dir">导出到文件夹 (解包)</string>
     <string name="converter_export_archive">导出为压缩包 (%1$s)</string>
+    <string name="converter_import_minecraft">导入 Minecraft</string>
+    <string name="converter_import_missing_app">未安装 Minecraft PE</string>
+    <string name="converter_import_failed">导入失败: %1$s</string>
     <string name="converter_convert_another">转换其他世界</string>
     <string name="converter_failed">转换失败</string>
 
@@ -408,6 +411,7 @@
     <string name="service_failed_notif">转换遇到错误</string>
     <string name="service_exception">转换异常: %1$s</string>
     <string name="service_cancelled">用户已取消转换</string>
+    <string name="service_cancel_action">取消转换</string>
     <string name="service_channel_name">世界转换后台服务</string>
     <string name="service_channel_desc">保持 Minecraft 存档转换在后台持续运行</string>
     <string name="service_notif_title">Chunkoid - 世界存档转换中</string>
@@ -1030,5 +1034,18 @@
     <string name="crypt_key_hex">密钥 (Hex)</string>
     <string name="crypt_leveldb_verified">LevelDB 校验</string>
     <string name="console_cmd_help">help 帮助</string>
+    <string name="history_selected_count">已选择 %1$d 项</string>
+    <string name="history_select_mode">多选</string>
+    <string name="history_delete_selected">删除所选</string>
+    <string name="history_detail_export_archive">导出为压缩包</string>
+    <string name="history_detail_export_folder">导出到文件夹</string>
+    <string name="history_detail_import_game">导入到游戏</string>
+    <string name="history_detail_encrypt">加密为网易版存档</string>
+    <string name="history_detail_decrypt">解密为国际版存档</string>
+    <string name="history_detail_delete">删除本条记录</string>
+    <string name="history_delete_confirm">删除记录</string>
+    <string name="history_delete_message">将删除 %1$d 条记录及其缓存存档，此操作不可恢复。</string>
+    <string name="history_delete_action">删除</string>
+    <string name="history_cache_missing">缓存存档不存在，无法执行此操作。</string>
 </resources>
 

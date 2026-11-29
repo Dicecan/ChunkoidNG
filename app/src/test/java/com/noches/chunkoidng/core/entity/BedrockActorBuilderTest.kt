@@ -1,4 +1,4 @@
-﻿package com.noches.chunkoidng.core.entity
+package com.noches.chunkoidng.core.entity
 
 import br.com.gamemods.nbtmanipulator.NbtByte
 import br.com.gamemods.nbtmanipulator.NbtCompound
@@ -98,8 +98,12 @@ class BedrockActorBuilderTest {
 
         val defs = actor.getNullableStringList("definitions")
         assertNotNull(defs)
-        assertTrue(defs!!.any { it.value == "+minecraft:farmer" })
-        assertTrue(defs.any { it.value == "+minecraft:desert_villager" })
+        assertTrue(defs!!.any { it.value == "+farmer" })
+        assertTrue(defs.any { it.value == "+desert_villager" })
+        assertTrue(defs.any { it.value == "+adult" })
+        assertFalse(defs.any { it.value == "+baby" })
+        assertEquals(1, actor.getNullableInt("Variant"))
+        assertEquals(1, actor.getNullableInt("MarkVariant"))
     }
 
     @Test

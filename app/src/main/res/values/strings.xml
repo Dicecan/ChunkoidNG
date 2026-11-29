@@ -112,6 +112,9 @@
     <string name="converter_converted_to">Converted to %1$s</string>
     <string name="converter_export_dir">Export to Folder</string>
     <string name="converter_export_archive">Export as Archive (%1$s)</string>
+    <string name="converter_import_minecraft">Import to Minecraft</string>
+    <string name="converter_import_missing_app">Minecraft PE is not installed</string>
+    <string name="converter_import_failed">Import failed: %1$s</string>
     <string name="converter_convert_another">Convert Another World</string>
     <string name="converter_failed">Conversion Failed</string>
 
@@ -408,6 +411,7 @@
     <string name="service_failed_notif">Conversion encountered an error</string>
     <string name="service_exception">Conversion exception: %1$s</string>
     <string name="service_cancelled">Conversion cancelled by user</string>
+    <string name="service_cancel_action">Cancel conversion</string>
     <string name="service_channel_name">World Conversion Background Service</string>
     <string name="service_channel_desc">Keeps Minecraft world conversion running continuously in background</string>
     <string name="service_notif_title">Chunkoid - World Conversion in Progress</string>
@@ -1030,5 +1034,18 @@
     <string name="crypt_key_hex">Key (Hex)</string>
     <string name="crypt_leveldb_verified">LevelDB Verified</string>
     <string name="console_cmd_help">help</string>
+    <string name="history_selected_count">%1$d selected</string>
+    <string name="history_select_mode">Select</string>
+    <string name="history_delete_selected">Delete selected</string>
+    <string name="history_detail_export_archive">Export as archive</string>
+    <string name="history_detail_export_folder">Export to folder</string>
+    <string name="history_detail_import_game">Import into game</string>
+    <string name="history_detail_encrypt">Encrypt as NetEase world</string>
+    <string name="history_detail_decrypt">Decrypt to international world</string>
+    <string name="history_detail_delete">Delete this record</string>
+    <string name="history_delete_confirm">Delete records</string>
+    <string name="history_delete_message">Delete %1$d record(s) and their cached worlds? This cannot be undone.</string>
+    <string name="history_delete_action">Delete</string>
+    <string name="history_cache_missing">Cached world is missing, so this action is unavailable.</string>
 </resources>
 

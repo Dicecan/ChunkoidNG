@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -51,6 +52,13 @@ fun MainAppScaffold(
     val startDestination = remember { if (prefs.isFirstLaunchOrUpdate) "welcome" else Screen.Features.route }
 
     val navController = rememberNavController()
+    LaunchedEffect(Unit) {
+        AppNavigationRequests.openConverter.collect {
+            navController.navigate("world_converter") {
+                launchSingleTop = true
+            }
+        }
+    }
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: startDestination
 
@@ -179,12 +187,30 @@ fun MainAppScaffold(
                 )
             }
 
-            composable("netease_crypt") {
+            composable(
+                "netease_crypt?sourcePath={sourcePath}&sourceMode={sourceMode}",
+                arguments = listOf(
+                    navArgument("sourcePath") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    },
+                    navArgument("sourceMode") {
+                        type = NavType.StringType
+                        nullable = true
+                        defaultValue = null
+                    }
+                )
+            ) { entry ->
                 NetEaseCryptScreen(
                     onNavigateBack = { navController.popBackStack() },
+                    sourcePath = entry.arguments?.getString("sourcePath"),
+                    sourceMode = entry.arguments?.getString("sourceMode"),
+                    onNavigateToHistory = { navController.navigate("conversion_history") },
                     onNavigateToConverter = { worldDirPath ->
                         val encoded = Uri.encode(worldDirPath)
                         navController.navigate("world_converter?handoffDir=$encoded") {
+                            popUpTo(Screen.Features.route) { inclusive = false }
                             launchSingleTop = true
                         }
                     }
@@ -211,7 +237,15 @@ fun MainAppScaffold(
 
             composable("conversion_history") {
                 com.noches.chunkoidng.ui.screens.history.ConversionHistoryScreen(
-                    onNavigateBack = { navController.popBackStack() }
+                    onNavigateBack = { navController.popBackStack() },
+                    onNavigateToCrypt = { path, mode ->
+                        navController.navigate(
+                            "netease_crypt?sourcePath=${Uri.encode(path)}&sourceMode=$mode"
+                        ) {
+                            popUpTo(Screen.Features.route) { inclusive = false }
+                            launchSingleTop = true
+                        }
+                    }
                 )
             }
 

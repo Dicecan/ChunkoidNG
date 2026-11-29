@@ -101,8 +101,10 @@ class EntityFuzzingAndRobustnessTest {
         assertEquals(150, actor.getNullableInt("TradeExperience"))
 
         val defs = actor.getNullableStringList("definitions")?.map { it.value } ?: emptyList()
-        assertTrue(defs.contains("+minecraft:armorer"))
-        assertTrue(defs.contains("+minecraft:taiga_villager"))
+        assertTrue(defs.contains("+armorer"))
+        assertTrue(defs.contains("+taiga_villager"))
+        assertEquals(8, actor.getNullableInt("Variant"))
+        assertEquals(6, actor.getNullableInt("MarkVariant"))
     }
 
     @Test

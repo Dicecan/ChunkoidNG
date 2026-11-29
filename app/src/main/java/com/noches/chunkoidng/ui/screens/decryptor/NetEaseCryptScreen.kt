@@ -29,6 +29,7 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -81,10 +82,24 @@ import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 fun NetEaseCryptScreen(
     onNavigateBack: () -> Unit,
     onNavigateToConverter: (String) -> Unit,
+    onNavigateToHistory: () -> Unit,
+    sourcePath: String? = null,
+    sourceMode: String? = null,
     viewModel: NetEaseCryptViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+
+    LaunchedEffect(sourcePath, sourceMode) {
+        if (!sourcePath.isNullOrBlank()) {
+            val mode = if (sourceMode.equals("encrypt", ignoreCase = true)) {
+                CryptMode.PASSIVE_ENCRYPT
+            } else {
+                CryptMode.DECRYPT
+            }
+            viewModel.prepareFromLocal(sourcePath, mode)
+        }
+    }
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -137,6 +152,9 @@ fun NetEaseCryptScreen(
                     }
                 },
                 actions = {
+                    IconButton(onClick = onNavigateToHistory) {
+                        Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.nav_history))
+                    }
                     if (uiState.stage == CryptUiStage.COMPLETED || uiState.stage == CryptUiStage.ERROR) {
                         IconButton(onClick = { viewModel.resetState() }) {
                             Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.source_picker_reselect))

@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.os.Environment
 import android.os.StatFs
+import com.noches.chunkoidng.BuildConfig
 import com.noches.chunkoidng.maid.Maid
 import java.io.PrintWriter
 import java.io.StringWriter
@@ -105,12 +106,12 @@ data class CrashReport(
             } catch (_: Exception) {
                 null
             }
-            val versionName = pInfo?.versionName ?: "Beta 0.9"
+            val versionName = pInfo?.versionName ?: BuildConfig.VERSION_NAME
             val versionCode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                pInfo?.longVersionCode ?: 6L
+                pInfo?.longVersionCode ?: BuildConfig.VERSION_CODE.toLong()
             } else {
                 @Suppress("DEPRECATION")
-                pInfo?.versionCode?.toLong() ?: 6L
+                pInfo?.versionCode?.toLong() ?: BuildConfig.VERSION_CODE.toLong()
             }
 
             val sw = StringWriter()
