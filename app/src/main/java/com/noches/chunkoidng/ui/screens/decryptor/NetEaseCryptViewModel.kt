@@ -56,6 +56,7 @@ data class CryptUiState(
     val ldbVerified: Boolean = true,
     val isExporting: Boolean = false,
     val isHandingOff: Boolean = false,
+    val latestHistoryId: String? = null,
     val errorMessage: String? = null
 )
 
@@ -239,19 +240,32 @@ class NetEaseCryptViewModel(application: Application) : AndroidViewModel(applica
                         }
                     }
                     is CryptEvent.Success -> {
-                        _uiState.update {
-                            it.copy(
-                                stage = CryptUiStage.COMPLETED,
-                                processProgress = 100,
-                                worldName = event.worldName,
-                                outputWorldDir = event.outputDir.absolutePath,
-                                durationMs = event.durationMs,
-                                keyHex = "",
-                                filesProcessed = event.filesProcessed,
-                                ldbVerified = event.ldbVerified,
-                                statusText = getApplication<Application>().getString(R.string.crypt_status_success, modeTitle)
+                        val completedState = _uiState.value.copy(
+                            stage = CryptUiStage.COMPLETED,
+                            processProgress = 100,
+                            worldName = event.worldName,
+                            outputWorldDir = event.outputDir.absolutePath,
+                            durationMs = event.durationMs,
+                            keyHex = "",
+                            filesProcessed = event.filesProcessed,
+                            ldbVerified = event.ldbVerified,
+                            statusText = getApplication<Application>().getString(R.string.crypt_status_success, modeTitle)
+                        )
+                        val historyId = withContext(Dispatchers.IO) {
+                            historyManager.addRecord(
+                                worldName = completedState.worldName.ifBlank { "Minecraft_World" },
+                                sourcePlatform = getApplication<Application>().getString(R.string.decrypt_platform_source),
+                                targetPlatform = if (completedState.mode == CryptMode.DECRYPT) {
+                                    getApplication<Application>().getString(R.string.decrypt_platform_decrypted)
+                                } else {
+                                    getApplication<Application>().getString(R.string.decrypt_platform_encrypted)
+                                },
+                                durationMs = completedState.durationMs,
+                                icon = null,
+                                sourceWorldDir = completedState.outputWorldDir?.let(::File)
                             )
                         }
+                        _uiState.update { it.copy(stage = CryptUiStage.COMPLETED, processProgress = 100, worldName = completedState.worldName, outputWorldDir = completedState.outputWorldDir, durationMs = completedState.durationMs, keyHex = "", filesProcessed = completedState.filesProcessed, ldbVerified = completedState.ldbVerified, statusText = completedState.statusText, latestHistoryId = historyId) }
                     }
                     is CryptEvent.Failure -> {
                         _uiState.update {
@@ -368,7 +382,7 @@ class NetEaseCryptViewModel(application: Application) : AndroidViewModel(applica
             if (result.isSuccess) {
                 val uri = result.getOrThrow()
                 val state = _uiState.value
-                val historyId = withContext(Dispatchers.IO) {
+                val historyId = state.latestHistoryId ?: withContext(Dispatchers.IO) {
                     historyManager.addRecord(
                         worldName = state.worldName.ifBlank { "Minecraft_World" },
                         sourcePlatform = getApplication<Application>().getString(R.string.decrypt_platform_source),
@@ -379,6 +393,7 @@ class NetEaseCryptViewModel(application: Application) : AndroidViewModel(applica
                     )
                 }
                 withContext(Dispatchers.IO) { historyManager.updateExportLocation(historyId, uri.toString()) }
+                _uiState.update { it.copy(latestHistoryId = historyId) }
                 onDone(uri)
             } else {
                 val err = result.exceptionOrNull() ?: Exception(getApplication<Application>().getString(R.string.decrypt_err_unknown))

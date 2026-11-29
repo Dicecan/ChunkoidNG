@@ -240,8 +240,6 @@ fun ConversionHistoryScreen(
         val worldDir = record.worldDir?.let(::File)
         val hasWorld = worldDir != null && worldDir.exists()
         val bedrock = isBedrockRecord(record)
-        val decrypted = isDecryptedRecord(record)
-        val netease = isNeteaseRecord(record)
 
         AlertDialog(
             onDismissRequest = { detailRecord = null },
@@ -268,50 +266,54 @@ fun ConversionHistoryScreen(
                         Text(stringResource(R.string.history_cache_missing), color = MaterialTheme.colorScheme.error)
                     }
                     Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedButton(
-                        onClick = {
-                            detailRecord = null
-                            exportRecord = record
-                            exportAction = HistoryExportAction.ARCHIVE
-                            exportLauncher.launch(null)
-                        },
-                        enabled = hasWorld && !isExporting,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.history_detail_export_archive)) }
-                    OutlinedButton(
-                        onClick = {
-                            detailRecord = null
-                            exportRecord = record
-                            exportAction = HistoryExportAction.FOLDER
-                            exportLauncher.launch(null)
-                        },
-                        enabled = hasWorld && !isExporting,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.history_detail_export_folder)) }
-                    OutlinedButton(
-                        onClick = {
-                            detailRecord = null
-                            importToGame(record)
-                        },
-                        enabled = hasWorld && bedrock && !isExporting,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.history_detail_import_game)) }
-                    OutlinedButton(
-                        onClick = {
-                            detailRecord = null
-                            onNavigateToCrypt(worldDir!!.absolutePath, "encrypt")
-                        },
-                        enabled = hasWorld && (bedrock || decrypted),
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.history_detail_encrypt)) }
-                    OutlinedButton(
-                        onClick = {
-                            detailRecord = null
-                            onNavigateToCrypt(worldDir!!.absolutePath, "decrypt")
-                        },
-                        enabled = hasWorld && netease,
-                        modifier = Modifier.fillMaxWidth()
-                    ) { Text(stringResource(R.string.history_detail_decrypt)) }
+                    if (hasWorld) {
+                        OutlinedButton(
+                            onClick = {
+                                detailRecord = null
+                                exportRecord = record
+                                exportAction = HistoryExportAction.ARCHIVE
+                                exportLauncher.launch(null)
+                            },
+                            enabled = !isExporting,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.history_detail_export_archive)) }
+                        OutlinedButton(
+                            onClick = {
+                                detailRecord = null
+                                exportRecord = record
+                                exportAction = HistoryExportAction.FOLDER
+                                exportLauncher.launch(null)
+                            },
+                            enabled = !isExporting,
+                            modifier = Modifier.fillMaxWidth()
+                        ) { Text(stringResource(R.string.history_detail_export_folder)) }
+                        if (bedrock) {
+                            OutlinedButton(
+                                onClick = {
+                                    detailRecord = null
+                                    importToGame(record)
+                                },
+                                enabled = !isExporting,
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(stringResource(R.string.history_detail_import_game)) }
+                            OutlinedButton(
+                                onClick = {
+                                    detailRecord = null
+                                    onNavigateToCrypt(worldDir!!.absolutePath, "encrypt")
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(stringResource(R.string.history_detail_encrypt)) }
+                        }
+                        if (isEncryptedRecord(record)) {
+                            OutlinedButton(
+                                onClick = {
+                                    detailRecord = null
+                                    onNavigateToCrypt(worldDir!!.absolutePath, "decrypt")
+                                },
+                                modifier = Modifier.fillMaxWidth()
+                            ) { Text(stringResource(R.string.history_detail_decrypt)) }
+                        }
+                    }
                     TextButton(
                         onClick = {
                             detailRecord = null
@@ -432,7 +434,8 @@ fun HistoryItemCard(
 private fun isBedrockRecord(record: ConversionHistoryRecord): Boolean {
     return record.targetPlatform.contains("Bedrock", ignoreCase = true) ||
             record.targetPlatform.contains("基岩") ||
-            record.targetPlatform.contains("統合")
+            record.targetPlatform.contains("統合") ||
+            isDecryptedRecord(record)
 }
 
 private fun isDecryptedRecord(record: ConversionHistoryRecord): Boolean {
@@ -440,11 +443,12 @@ private fun isDecryptedRecord(record: ConversionHistoryRecord): Boolean {
             record.targetPlatform.contains("已解密")
 }
 
-private fun isNeteaseRecord(record: ConversionHistoryRecord): Boolean {
-    return record.sourcePlatform.contains("Netease", ignoreCase = true) ||
-            record.sourcePlatform.contains("网易") ||
-            record.targetPlatform.contains("Encrypted", ignoreCase = true) ||
-            record.targetPlatform.contains("已加密")
+private fun isEncryptedRecord(record: ConversionHistoryRecord): Boolean {
+    if (record.targetPlatform.contains("Encrypted", ignoreCase = true) ||
+        record.targetPlatform.contains("已加密")
+    ) return true
+    return (record.sourcePlatform.contains("Netease", ignoreCase = true) ||
+            record.sourcePlatform.contains("网易")) && !isDecryptedRecord(record)
 }
 
 @Composable
