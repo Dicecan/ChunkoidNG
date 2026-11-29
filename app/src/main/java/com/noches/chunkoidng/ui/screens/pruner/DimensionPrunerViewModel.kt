@@ -144,7 +144,8 @@ class DimensionPrunerViewModel(application: Application) : AndroidViewModel(appl
                                 sourcePlatform = world.platform.name,
                                 targetPlatform = getApplication<Application>().getString(R.string.pruner_pruned_version_suffix, world.platform.name),
                                 durationMs = event.durationMs,
-                                icon = world.iconBitmap
+                                icon = world.iconBitmap,
+                                sourceWorldDir = outputDir
                             )
                         }
 

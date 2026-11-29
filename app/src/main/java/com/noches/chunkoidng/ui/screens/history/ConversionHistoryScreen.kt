@@ -433,6 +433,7 @@ fun HistoryItemCard(
 
 private fun isBedrockRecord(record: ConversionHistoryRecord): Boolean {
     return record.targetPlatform.contains("Bedrock", ignoreCase = true) ||
+            record.targetPlatform.contains("BE", ignoreCase = true) ||
             record.targetPlatform.contains("基岩") ||
             record.targetPlatform.contains("統合") ||
             isDecryptedRecord(record)
@@ -440,7 +441,8 @@ private fun isBedrockRecord(record: ConversionHistoryRecord): Boolean {
 
 private fun isDecryptedRecord(record: ConversionHistoryRecord): Boolean {
     return record.targetPlatform.contains("Decrypted", ignoreCase = true) ||
-            record.targetPlatform.contains("已解密")
+            record.targetPlatform.contains("已解密") ||
+            record.targetPlatform.contains("復号")
 }
 
 private fun isEncryptedRecord(record: ConversionHistoryRecord): Boolean {

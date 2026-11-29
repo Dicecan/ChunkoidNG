@@ -174,4 +174,25 @@ class JavaEntityBuilderTest {
         val result = JavaEntityBuilder.build(unknown)
         assertNull("Unknown entity must return null", result)
     }
+
+    @Test
+    fun `baby detection supports prefixed baby groups while ignoring negative baby groups`() {
+        val babyPig = NbtCompound().apply {
+            this["identifier"] = NbtString("minecraft:pig")
+            this["Pos"] = NbtList(NbtFloat(0f), NbtFloat(64f), NbtFloat(0f))
+            this["definitions"] = NbtList(NbtString("+minecraft:pig"), NbtString("+minecraft:pig_baby"))
+        }
+        val jeBabyPig = JavaEntityBuilder.build(babyPig)!!
+        assertEquals(1.toByte(), jeBabyPig.getNullableByte("IsBaby"))
+        assertEquals(-24000, jeBabyPig.getNullableInt("Age"))
+
+        val adultVillager = NbtCompound().apply {
+            this["identifier"] = NbtString("minecraft:villager_v2")
+            this["Pos"] = NbtList(NbtFloat(0f), NbtFloat(64f), NbtFloat(0f))
+            this["definitions"] = NbtList(NbtString("+adult"), NbtString("-baby"), NbtString("+farmer"))
+        }
+        val jeAdultVillager = JavaEntityBuilder.build(adultVillager)!!
+        assertNull(jeAdultVillager.getNullableByte("IsBaby"))
+        assertEquals(0, jeAdultVillager.getNullableInt("Age"))
+    }
 }

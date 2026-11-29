@@ -25,6 +25,7 @@ data class ConversionHistoryRecord(
 
 class HistoryManager(private val context: Context) {
     private val maxRecords = 100
+    private val maxCachedWorlds = 5
     private val historyFile = File(context.filesDir, "history.json")
     private val iconDir = File(context.filesDir, "history_icons").apply { mkdirs() }
     private val historyWorldsDir = File(context.filesDir, "history_worlds").apply { mkdirs() }
@@ -74,8 +75,30 @@ class HistoryManager(private val context: Context) {
 
         val records = getRecords().toMutableList()
         records.add(0, record)
-        saveRecords(records.take(maxRecords))
+        val trimmed = pruneOldCachedWorlds(records.take(maxRecords))
+        saveRecords(trimmed)
         return id
+    }
+
+    private fun pruneOldCachedWorlds(records: List<ConversionHistoryRecord>): List<ConversionHistoryRecord> {
+        val basePrefix = historyWorldsDir.canonicalPath + File.separator
+        var kept = 0
+        return records.map { rec ->
+            val path = rec.worldDir ?: return@map rec
+            val dir = File(path)
+            val exists = dir.isDirectory && !dir.listFiles().isNullOrEmpty()
+            if (!exists) {
+                rec.copy(worldDir = null)
+            } else if (kept < maxCachedWorlds) {
+                kept++
+                rec
+            } else {
+                if (dir.canonicalPath.startsWith(basePrefix)) {
+                    dir.deleteRecursively()
+                }
+                rec.copy(worldDir = null)
+            }
+        }
     }
 
     @Synchronized

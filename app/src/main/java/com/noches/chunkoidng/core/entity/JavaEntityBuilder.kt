@@ -154,9 +154,11 @@ object JavaEntityBuilder {
 
         val definitions = bedrockActor.getNullableStringList("definitions")?.map { it.value } ?: emptyList()
 
-        val isBaby = definitions.any {
-            val token = it.removePrefix("+")
-            token == "baby" || token == "minecraft:baby"
+        val isBaby = definitions.any { def ->
+            !def.startsWith("-") && run {
+                val token = def.removePrefix("+").removePrefix(NAMESPACE)
+                token == "baby" || token.endsWith("_baby")
+            }
         } || getInt(bedrockActor, "Age", 0) < 0
         if (isBaby) {
             javaEntity["IsBaby"] = NbtByte(1)
