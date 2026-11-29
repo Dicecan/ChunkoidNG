@@ -390,8 +390,6 @@
     <string name="converter_error_dir_import">Failed to import directory: %1$s</string>
     <string name="converter_stage_starting">Starting conversion...</string>
     <string name="converter_stage_cancelled">Cancelled</string>
-    <string name="converter_terminate_task">Terminate conversion</string>
-    <string name="converter_view_progress">View conversion progress</string>
     <string name="converter_error_export">Export failed: %1$s</string>
     <string name="crypt_staging_reading_dir">Reading world directory structure...</string>
     <string name="crypt_error_dir_read">Failed to read directory: %1$s</string>

@@ -390,8 +390,6 @@
     <string name="converter_error_dir_import">目录导入失败: %1$s</string>
     <string name="converter_stage_starting">正在启动转换...</string>
     <string name="converter_stage_cancelled">已取消</string>
-    <string name="converter_terminate_task">终止转换进程</string>
-    <string name="converter_view_progress">查看转换进度</string>
     <string name="converter_error_export">导出失败: %1$s</string>
     <string name="crypt_staging_reading_dir">正在读取存档目录结构...</string>
     <string name="crypt_error_dir_read">读取目录失败: %1$s</string>

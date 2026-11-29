@@ -255,10 +255,7 @@ fun WorldConverterScreen(
                         ErrorView(
                             errorMessage = uiState.errorMessage ?: stringResource(R.string.common_unknown),
                             logs = uiState.conversionLogs,
-                            hasRunningTask = uiState.hasRunningTask,
-                            onRetry = { viewModel.reset() },
-                            onTerminate = { viewModel.cancelConversion() },
-                            onViewProgress = { viewModel.viewTaskProgress() }
+                            onRetry = { viewModel.reset() }
                         )
                     }
                 }
@@ -824,10 +821,7 @@ private fun CompletedView(
 private fun ErrorView(
     errorMessage: String,
     logs: List<String> = emptyList(),
-    hasRunningTask: Boolean = false,
-    onRetry: () -> Unit,
-    onTerminate: () -> Unit = {},
-    onViewProgress: () -> Unit = {}
+    onRetry: () -> Unit
 ) {
     Column(
         modifier = Modifier.fillMaxSize().padding(24.dp),
@@ -866,26 +860,8 @@ private fun ErrorView(
             }
         }
         Spacer(modifier = Modifier.height(24.dp))
-        if (hasRunningTask) {
-            Button(
-                onClick = onViewProgress,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.converter_view_progress))
-            }
-            Spacer(modifier = Modifier.height(8.dp))
-            OutlinedButton(
-                onClick = onTerminate,
-                shape = ExpressiveShapes.medium,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Text(stringResource(R.string.converter_terminate_task))
-            }
-        } else {
-            Button(onClick = onRetry, shape = ExpressiveShapes.medium) {
-                Text(stringResource(R.string.common_retry))
-            }
+        Button(onClick = onRetry, shape = ExpressiveShapes.medium) {
+            Text(stringResource(R.string.common_retry))
         }
     }
 }

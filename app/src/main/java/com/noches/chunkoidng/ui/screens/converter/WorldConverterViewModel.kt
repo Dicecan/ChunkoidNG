@@ -72,8 +72,7 @@ data class ConverterUiState(
     val isExporting: Boolean = false,
     val isImporting: Boolean = false,
     val errorMessage: String? = null,
-    val latestHistoryId: String? = null,
-    val hasRunningTask: Boolean = false
+    val latestHistoryId: String? = null
 )
 
 class WorldConverterViewModel(application: Application) : AndroidViewModel(application) {
@@ -138,8 +137,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 overrideWorldName = config?.overrideWorldName?.takeIf { name -> name.isNotBlank() } ?: it.overrideWorldName,
                 latestHistoryId = null,
                 exportedUri = null,
-                errorMessage = null,
-                hasRunningTask = running
+                errorMessage = null
             )
         }
         if (config != null) {
@@ -202,8 +200,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                                         stage = ConverterStage.COMPLETED,
                                         conversionProgress = 100,
                                         conversionStageText = l10n.getString(R.string.converter_stage_completed),
-                                        latestHistoryId = historyId,
-                                        hasRunningTask = false
+                                        latestHistoryId = historyId
                                     )
                                 }
                             }
@@ -215,26 +212,12 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                             it.copy(
                                 stage = ConverterStage.ERROR,
                                 errorMessage = event.error,
-                                conversionLogs = s.recentLogs.value.takeLast(MAX_UI_LOG_LINES),
-                                hasRunningTask = running
+                                conversionLogs = s.recentLogs.value.takeLast(MAX_UI_LOG_LINES)
                             )
                         }
                     }
                 }
             }
-        }
-    }
-
-    private val logBatch = ArrayList<String>(LOG_BATCH_SIZE)
-    private var lastLogFlushAt = 0L
-
-    private fun flushLogs() {
-        if (logBatch.isEmpty()) return
-        val batch = logBatch.toList()
-        logBatch.clear()
-        lastLogFlushAt = System.currentTimeMillis()
-        _uiState.update { state ->
-            state.copy(conversionLogs = (state.conversionLogs + batch).takeLast(MAX_UI_LOG_LINES))
         }
     }
 
@@ -463,7 +446,6 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 latestHistoryId = null,
                 exportedUri = null,
                 errorMessage = null,
-                hasRunningTask = true
             )
         }
 
@@ -485,15 +467,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 stage = ConverterStage.CONFIGURE,
                 conversionProgress = 0,
                 conversionStageText = l10n.getString(R.string.converter_stage_cancelled),
-                hasRunningTask = false
             )
-        }
-    }
-
-    fun viewTaskProgress() {
-        restoreTaskState()
-        if (_uiState.value.stage == ConverterStage.ERROR) {
-            _uiState.update { it.copy(stage = ConverterStage.CONVERTING) }
         }
     }
 
@@ -562,7 +536,6 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
 
     override fun onCleared() {
         logsJob?.cancel()
-        flushLogs()
         try {
             getApplication<Application>().unbindService(serviceConnection)
         } catch (_: Exception) {}
@@ -570,7 +543,6 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     }
 
     private companion object {
-        const val LOG_BATCH_SIZE = 20
         const val LOG_FLUSH_INTERVAL_MS = 100L
         const val MAX_UI_LOG_LINES = 500
     }
