@@ -105,7 +105,12 @@ class MinecraftWikiValidationTest {
     @Test
     fun testWikiVillagerProfessionsAndTiers() {
         val professions = listOf("farmer", "librarian", "armorer", "cleric", "weaponsmith", "cartographer")
+        val professionVariants = mapOf(
+            "farmer" to 1, "librarian" to 5, "armorer" to 8,
+            "cleric" to 7, "weaponsmith" to 9, "cartographer" to 6,
+        )
         val biomes = listOf("desert", "taiga", "savanna", "snow", "plains")
+        val biomeMarks = mapOf("desert" to 1, "jungle" to 2, "savanna" to 3, "snow" to 4, "swamp" to 5, "taiga" to 6)
 
         for ((idx, prof) in professions.withIndex()) {
             val biome = biomes[idx % biomes.size]
@@ -130,9 +135,13 @@ class MinecraftWikiValidationTest {
             assertEquals(level * 50, bedrockVillager.getNullableInt("TradeExperience"))
 
             val defs = bedrockVillager.getNullableStringList("definitions")?.map { it.value } ?: emptyList()
-            assertTrue(defs.contains("+minecraft:$prof"))
+            assertTrue(defs.contains("+$prof"))
+            assertTrue(defs.contains("+adult"))
+            assertFalse(defs.contains("+baby"))
+            assertEquals(professionVariants[prof], bedrockVillager.getNullableInt("Variant"))
             if (biome != "plains") {
-                assertTrue(defs.contains("+minecraft:${biome}_villager"))
+                assertTrue(defs.contains("+${biome}_villager"))
+                assertEquals(biomeMarks[biome], bedrockVillager.getNullableInt("MarkVariant"))
             }
 
             val reconstructed = JavaEntityBuilder.build(bedrockVillager)
