@@ -34,13 +34,14 @@
 - **Open-Source License**: Strictly adheres to the original **[GNU General Public License v3.0 (GPLv3)](LICENSE)**.
 - **Founder Attribution**: Founder attribution to Dozener is permanently retained across code repositories, documentation, and the application's About screen.
 
-The latest public release is **Beta 0.9** (introducing cross-edition gamerule synchronization, comprehensive entity/vehicle/container/equine attribute & cat/shulker color fixes, and hardened export integrity).
+The latest public release is **Beta 0.10.0** (introducing the new Schematic & Structure Manager migrated from EncoreS2M with unlimited 3D preview & Bedrock world structure export, upgrading bundled Chunker CLI to `1.21.0`, and expanding built-in block mappings to 14,184 latest rules).
 
 ---
 
 ## Features
 
-- **World Conversion (Enhanced in Beta 0.9)**: Bidirectional conversion between Java Edition and Bedrock Edition (BE), with automatic gamerule sync, version mapping, cross-version compatibility warnings, and foreground service persistence.
+- **Schematic & Structure Manager (New in Beta 0.10.0)**: Migrated and modernized from EncoreS2M; supports `.litematic` / `.schem` / `.schematic` / `.mcstructure` multi-structure assembly, creating/injecting `.mcworld` saves, and exporting `.mcstructure`; features **unlimited-block** isometric 3D / 2D top-down voxel preview with Y-axis slicing, Bedrock LevelDB structure template (`structuretemplate_*`) scanning & single/batch export, and 14,184 up-to-date Java → Bedrock block state mappings.
+- **World Conversion (Upgraded in Beta 0.10.0)**: Bundled Chunker CLI upgraded to **1.21.0**; bidirectional conversion between Java Edition and Bedrock Edition (BE) with automatic gamerule sync, version mapping, cross-version compatibility warnings, and foreground service persistence.
 - **Smart Bi-directional Entity Migration (Beta 0.9 Core Feature)**: Full entity migration pipeline supporting JE ↔ BE and same-platform cross-version conversion; preserves villager trades (`Offers.Recipes`), enchanted books, hopper/chest minecart inventories, and cat/shulker/boat variants; fixes cross-chunk leashes, empty vehicle persistence, and equine movement/jump attributes, while automatically filtering modded entities.
 - **MAID™ Security & Resource Governance (Beta 0.7 Core Feature)**: Built-in **MAID™** (**M**anaged **A**rchitecture for **I**ntegrity & **D**efense) framework providing centralized Zip-Slip directory traversal blocking, multi-tier archive quotas, zip bomb circuit breaking, and binary magic number verification.
 - **Gentle Truncation Strategy (Beta 0.7 Core Feature)**: Oversized resource pack animation frames and extreme MIDI note counts are safely clamped to device hardware thresholds without interrupting the workflow, preventing out-of-memory crashes while recording audit logs.
@@ -69,7 +70,7 @@ The latest public release is **Beta 0.9** (introducing cross-edition gamerule sy
 Built with modern Android tooling:
 - **Kotlin** 2.0+
 - **Jetpack Compose** (Material Design 3)
-- **NDK**: LevelDB JNI bindings and native optimizations
+- **LevelDB**: Pure-Java `leveldb-mcpe-java` engine with `SafeEnv` safety wrapper
 
 Run the following command to assemble a Debug APK:
 
@@ -84,7 +85,9 @@ Run the following command to assemble a Debug APK:
 ## License and Acknowledgements
 
 - Licensed under the **GNU General Public License v3.0**, see [LICENSE](LICENSE).
-- Core conversion engine powered by [Chunker CLI](https://github.com/HiveGames/Chunker) (The Hive, MIT License).
+- Core conversion engine powered by [Chunker CLI 1.21.0](https://github.com/HiveGamesOSS/Chunker) (The Hive, MIT License).
+- Schematic conversion and voxel preview migrated from **EncoreS2M (`schem2mcworld`)** (EncoreTeam, GPLv3 / MIT), upgraded with full Chunker 1.21.0 block state mappings.
+- Core open-source dependencies: [NBT-Manipulator](https://github.com/PowerNukkit/NBT-Manipulator) (PowerNukkit, MIT), [leveldb-mcpe-java](https://github.com/HiveGamesOSS/leveldb-mcpe-java) (HiveGamesOSS, Apache 2.0), [NetEaseDecryptorSDK](https://github.com/Dicecan/NetEaseDecryptorSDK) (Dicecan, GPLv3), [XOR-MC-Archive-Decrypt](https://github.com/HTMonkeyG/XOR-MC-Archive-Decrypt) (HTMonkeyG, GPLv3), [Google Guava](https://github.com/google/guava) (Apache 2.0), [OpenJDK 17](https://openjdk.org) (GPLv2 + CE), and [Jetpack Compose](https://developer.android.com/jetpack/compose) (Apache 2.0).
 - Sincere thanks to founder **Dozener** for their exceptional foundation and open-source contributions.
 - Special thanks to [**FreneticWind60**](https://github.com/FreneticWind60/) for their tremendous help and technical support across various aspects of the project, especially entity conversion.
 - We consistently credit every upstream library, license, and contributor prominently in our README, website, and in-app About page — true open-source respect is practiced openly, not tucked away in an obscure corner.

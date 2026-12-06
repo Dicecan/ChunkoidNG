@@ -223,7 +223,7 @@ fun AboutScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    DependencyRow("chunker-cli", "The Hive", "MIT License", stringResource(R.string.about_dep_chunker_desc)) {
+                    DependencyRow("chunker-cli 1.21.0", "The Hive", "MIT License", stringResource(R.string.about_dep_chunker_desc)) {
                         openUrl("https://github.com/HiveGamesOSS/Chunker")
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -245,6 +245,14 @@ fun AboutScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("leveldb-mcpe-java", "HiveGamesOSS", "Apache 2.0", stringResource(R.string.about_dep_leveldb_desc)) {
                         openUrl("https://github.com/HiveGamesOSS/leveldb-mcpe-java")
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    DependencyRow("EncoreS2M / schem2mcworld", "EncoreTeam", "GPLv3 / MIT", stringResource(R.string.about_dep_encores2m_desc)) {
+                        openUrl("https://github.com/Dicecan/ChunkoidNG")
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    DependencyRow("Google Guava", "Google", "Apache 2.0", stringResource(R.string.about_dep_guava_desc)) {
+                        openUrl("https://github.com/google/guava")
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("Jetpack Compose", "Google / AOSP", "Apache 2.0", stringResource(R.string.about_dep_compose_desc)) {

@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">ChunkoidNG</string>
     <string name="app_tagline">Open-source Minecraft Java-Bedrock world converter for Android</string>
-    <string name="app_version_display">Next-Generation · Beta 0.9 (Compose MD3E)</string>
-    <string name="app_version_badge">Beta 0.9</string>
+    <string name="app_version_display">Next-Generation · Beta 0.10.0 (Compose MD3E)</string>
+    <string name="app_version_badge">Beta 0.10.0</string>
 
     <string name="common_ok">OK</string>
     <string name="common_cancel">Cancel</string>
@@ -186,7 +186,7 @@
     <string name="about_team_org">Current Maintainer</string>
     <string name="about_team_contributors">Core Contributors</string>
     <string name="about_team_license">Open Source License</string>
-    <string name="about_features_title">Beta 0.9 Features &amp; Highlights</string>
+    <string name="about_features_title">Beta 0.10.0 Features &amp; Highlights</string>
     <string name="about_feature_pack">Bidirectional Resource Pack Converter</string>
     <string name="about_feature_pack_desc">Full bidirectional Java &amp; Bedrock resource pack conversion, model &amp; blockstates mapping, texture adaptation, and safe MCMETA frame expansion</string>
     <string name="about_feature_midi">MIDI to Redstone Music &amp; World Workshop</string>
@@ -213,6 +213,8 @@
     <string name="about_dep_nbt_desc">Minecraft NBT data parser library</string>
     <string name="about_dep_leveldb_desc">Bedrock chunk and entity database engine</string>
     <string name="about_dep_compose_desc">Modern MD3E UI design framework</string>
+    <string name="about_dep_encores2m_desc">Schematic parsing, unlimited 3D preview &amp; Bedrock structure conversion engine</string>
+    <string name="about_dep_guava_desc">Core Java collections and LevelDB runtime utilities</string>
     <string name="about_dep_frenetic_desc">Special thanks for tremendous help across the project and entity conversion</string>
     <string name="about_repo_btn">GitHub Repository</string>
     <string name="about_website_btn">Official Website</string>

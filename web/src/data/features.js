@@ -3,8 +3,8 @@
 export const site = {
   name: 'Chunkoid NG',
   fullName: 'Chunkoid NG (Next-Generation)',
-  version: 'Beta 0.9',
-  versionCode: 9,
+  version: 'Beta 0.10.0',
+  versionCode: 10,
   license: 'GPLv3',
   repo: 'https://github.com/Dicecan/ChunkoidNG',
   author: 'Dozener (DozenesStudio)',
@@ -12,7 +12,7 @@ export const site = {
   minAndroid: 'Android 8.0 (API 27)',
   targetAndroid: 'Android 15 (API 35)',
   arch: 'arm64-v8a',
-  engine: 'Chunker CLI (The Hive, MIT)',
+  engine: 'Chunker CLI 1.21.0 (The Hive, MIT)',
   runtime: 'OpenJDK 17 (aarch64 Linux RootFS)'
 }
 
@@ -21,18 +21,73 @@ export const release = {
   apkUrl: '',
   sha256: '',
   note: {
-    'zh-CN': 'Beta 0.9 修复 Android 11 及以下配色异常，支持深浅色手动切换，MAID™ 看板新增系统版本展示，并完善网易解密携带地图直达版本转换。',
-    en: 'Beta 0.9 fixes Android 11 & below color palette issues, adds manual light/dark switching, displays Android OS version in MAID™ dashboard, and improves NetEase decrypted-map handoff to World Converter.',
-    ja: 'Beta 0.9 では Android 11 以下の配色修正、ライト／ダーク手動切替、MAID™ へのOSバージョン表示、NetEase復号マップの変換引き渡しを強化しました。'
+    'zh-CN': 'Beta 0.10.0 全新上线「投影/结构管理」模块，支持无上限 3D 预览、基岩版存档结构导出、14,184 条最新映射表，并将内置 Chunker 内核升级至 1.21.0。',
+    en: 'Beta 0.10.0 introduces the Schematic & Structure Manager with unlimited 3D preview, Bedrock world structure export, 14,184 latest block mappings, and Chunker CLI 1.21.0.',
+    ja: 'Beta 0.10.0 では「回路図・構造管理」モジュールを新設。無制限 3D プレビュー、統合版ワールド構造エクスポート、最新 14,184 マッピング、Chunker CLI 1.21.0 を搭載。'
   },
   size: {
-    'zh-CN': '约 56 MB',
-    en: 'about 56 MB',
-    ja: '約 56 MB'
+    'zh-CN': '约 58 MB',
+    en: 'about 58 MB',
+    ja: '約 58 MB'
   }
 }
 
 export const features = [
+  {
+    id: 'structure_manager',
+    accent: '#0d9488',
+    'zh-CN': {
+      title: '投影/结构管理',
+      badge: 'Beta 0.10.0 新增',
+      summary: '多格式投影转换与世界注入、无上限 3D 体素预览、基岩版存档结构无损导出。',
+      tags: ['Litematic/Schem', '无上限 3D 预览', '基岩结构导出', '14K 最新映射'],
+      detail: [
+        '完整迁移重构 EncoreS2M 内核，原生支持 .litematic、.schem、.schematic 与 .mcstructure 解析，支持多投影联合拼接、自定义坐标对齐与超平坦地形层。',
+        '支持新建基岩版 .mcworld 世界、注入已有基岩版存档（兼容 SubChunk v8/v9 与方块实体合并），以及直接导出基岩版标准 .mcstructure 结构文件。',
+        '彻底解除体素预览的方块数量上限，支持 3D 等轴测与 2D 俯视切换、90° 旋转、双指缩放平移与 Y 轴内部剖切，超大结构自动自适应 LOD 流畅渲染。',
+        '新增「基岩版存档结构导出」：直接扫描 .mcworld / .zip 存档 LevelDB 中的全部 structuretemplate_* 模板，支持 3D 预览、单个导出 .mcstructure 与批量打包 ZIP。',
+        '内置基于 Chunker 1.21.0 生成的 14,184 条最新 Java → Bedrock 方块状态映射表，全面覆盖 1.21+ 新方块。'
+      ],
+      notes: [
+        '支持自定义模组方块过滤策略（替换为回退方块 / 清除为空气 / 严格原版）与外部 JSON 映射表叠加。',
+        '从基岩版存档导出的 .mcstructure 保留原始 Little-Endian NBT 字节，确保实体与方块状态 100% 无损。'
+      ]
+    },
+    en: {
+      title: 'Schematic & Structure Manager',
+      badge: 'New in Beta 0.10.0',
+      summary: 'Multi-format schematic conversion & world injection, unlimited 3D voxel preview, and Bedrock structure export.',
+      tags: ['Litematic/Schem', 'Unlimited 3D', 'Bedrock Export', '14K Mappings'],
+      detail: [
+        'Migrated and modernized from EncoreS2M with native parsing for .litematic, .schem, .schematic, and .mcstructure files, multi-structure assembly, placement alignment, and custom superflat layers.',
+        'Create new Bedrock .mcworld saves, inject into existing worlds (with full SubChunk v8/v9 & block entity merge support), or export directly to standard .mcstructure files.',
+        'Completely removes the voxel preview block count limit — features isometric 3D / 2D top-down modes, 90° rotation, pinch-zoom/pan, Y-axis slicing, and adaptive LOD for massive builds.',
+        'Built-in Bedrock World Structure Export scans all LevelDB structuretemplate_* records from .mcworld / .zip archives for 3D preview, single .mcstructure export, or batch ZIP download.',
+        'Ships with 14,184 up-to-date Java → Bedrock block state mappings generated from Chunker 1.21.0.'
+      ],
+      notes: [
+        'Supports configurable modded block filtering (fallback replacement, remove to air, or strict vanilla) and custom JSON mapping overlays.',
+        'Structures exported from Bedrock saves preserve exact raw Little-Endian NBT bytes without data loss.'
+      ]
+    },
+    ja: {
+      title: '回路図・構造管理',
+      badge: 'Beta 0.10.0 新機能',
+      summary: '多形式の回路図変換・ワールド注入、無制限 3D ボクセルプレビュー、統合版構造エクスポート。',
+      tags: ['Litematic/Schem', '無制限 3D', '構造エクスポート', '最新14Kマッピング'],
+      detail: [
+        'EncoreS2M を移行・再構築し、.litematic / .schem / .schematic / .mcstructure の解析、複数構造の結合配置、カスタムフラット地形に対応。',
+        '新規 .mcworld 生成、既存ワールドへの注入（SubChunk v8/v9 およびブロックエンティティ統合対応）、標準 .mcstructure 出力をサポート。',
+        'ボクセルプレビューのブロック数上限を撤廃し、3D 等角投影 / 2D 上面図、90° 回転、ピンチ拡大縮小、Y 軸スライス、適応 LOD レンダリングを実現。',
+        '「統合版ワールド構造エクスポート」により、.mcworld / .zip 内の LevelDB 構造テンプレートをスキャンし、3D プレビューや個別 / ZIP 一括書き出しが可能。',
+        'Chunker 1.21.0 ベースの最新 14,184 件 Java → Bedrock ブロックマッピングを内蔵。'
+      ],
+      notes: [
+        'MOD ブロックの置換・削除・厳格モード切替およびカスタム JSON マッピングの上書きに対応します。',
+        '統合版ワールドから抽出される .mcstructure は元の Little-Endian NBT をそのまま無損失で保持します。'
+      ]
+    }
+  },
   {
     id: 'world_converter',
     accent: '#2f7d63',

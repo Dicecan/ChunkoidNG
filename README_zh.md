@@ -34,13 +34,14 @@
 - **开源协议**：本项目沿用并严格遵守 **[GNU General Public License v3.0 (GPLv3)](LICENSE)** 开源协议。
 - **致谢奠基人**：在所有代码库、文档和软件关于界面中永久保留原作者 Dozener 的署名与致谢。
 
-当前公开发布版本为 **Beta 0.9** 测试版（新增游戏规则跨端同步、载具/容器/马匹属性与猫/潜影贝颜色等实体转换深度修复，并进一步加固导出安全性与健壮性）。
+当前公开发布版本为 **Beta 0.10.0** 测试版（全新「投影/结构管理」模块上线、完整迁移 EncoreS2M 并支持无上限 3D 预览与基岩版存档结构导出、内置 Chunker 内核升级至 `1.21.0`、方块映射表扩容至 14,184 条最新规则）。
 
 ---
 
 ## 主要功能
 
-- **世界存档双向转换（Beta 0.9 强化）**：支持 Java 版与基岩版（BE）世界存档互转，提供游戏规则自动同步、版本映射、跨版本兼容性提示以及前台常驻服务保活，避免大世界转换被系统后台清理。
+- **投影/结构管理（Beta 0.10.0 全新模块）**：完整迁移并重构 EncoreS2M，支持 `.litematic` / `.schem` / `.schematic` / `.mcstructure` 多投影拼接、新建/注入 `.mcworld` 与导出 `.mcstructure`；提供**无方块数量上限**的 3D 等轴测 / 2D 俯视体素预览与 Y 轴剖切；支持扫描基岩版存档 LevelDB 结构模板（`structuretemplate_*`）并单个/批量无损导出；内置升级至 14,184 条最新 Java → Bedrock 方块状态映射。
+- **世界存档双向转换（Beta 0.10.0 内核升级）**：内置 Chunker CLI 升级至 **1.21.0**，支持 Java 版与基岩版（BE）世界存档互转，提供游戏规则自动同步、版本映射、跨版本兼容性提示以及前台常驻服务保活，避免大世界转换被系统后台清理。
 - **全量生物与实体智能迁移（Beta 0.9 核心特性）**：独创全量生物与实体迁移流水线，支持 JE ↔ BE 双向及同平台跨版本迁移；完整保留村民交易表（`Offers.Recipes`）、附魔书、漏斗/箱子矿车物品与猫/潜影贝/船木种变体，修复跨区块拴绳、空载具持久化、马匹属性及载具挂接脱节，并自动过滤模组实体。
 - **MAID™ 安全防御与资源治理（Beta 0.7 核心特性）**：全架构完整性与安全防御系统 **MAID™**（**M**anaged **A**rchitecture for **I**ntegrity & **D**efense，拟人化代称「女仆™」），统筹路径穿越（Zip-Slip）绝对阻断、归档解压多级配额、压缩炸弹熔断与二进制越界拦截。
 - **资源超标温和截断（Gentle Truncation，Beta 0.7 核心特性）**：首创温和截断策略，对超大材质动画展开帧与海量 MIDI 音符自动修剪至设备安全承载上限，防止 OOM 内存溢出并记录审计日志。
@@ -69,7 +70,7 @@
 本项目使用现代 Android 技术栈：
 - **Kotlin** 2.0+
 - **Jetpack Compose** (Material Design 3)
-- **NDK**：LevelDB JNI 绑定与原生优化
+- **LevelDB**：纯 Java `leveldb-mcpe-java` 引擎与 `SafeEnv` 安全封装
 
 在终端中执行以下命令构建 Debug 安装包：
 
@@ -84,7 +85,9 @@
 ## 开源协议与致谢
 
 - 本项目采用 **GNU General Public License v3.0** 开源，详情请参见 [LICENSE](LICENSE)。
-- 转换核心基于 [Chunker CLI](https://github.com/HiveGames/Chunker)（The Hive，基于 MIT 协议开源）。
+- 转换核心基于 [Chunker CLI 1.21.0](https://github.com/HiveGamesOSS/Chunker)（The Hive，基于 MIT 协议开源）。
+- 投影转换与体素预览迁移自 **EncoreS2M (`schem2mcworld`)**（EncoreTeam，GPLv3 / MIT），并结合 Chunker 1.21.0 升级至全量最新映射表。
+- 底层数据存储与解析依赖：[NBT-Manipulator](https://github.com/PowerNukkit/NBT-Manipulator)（PowerNukkit，MIT）、[leveldb-mcpe-java](https://github.com/HiveGamesOSS/leveldb-mcpe-java)（HiveGamesOSS，Apache 2.0）、[NetEaseDecryptorSDK](https://github.com/Dicecan/NetEaseDecryptorSDK)（Dicecan，GPLv3）、[XOR-MC-Archive-Decrypt](https://github.com/HTMonkeyG/XOR-MC-Archive-Decrypt)（HTMonkeyG，GPLv3）、[Google Guava](https://github.com/google/guava)（Apache 2.0）、[OpenJDK 17](https://openjdk.org)（GPLv2 + CE）与 [Jetpack Compose](https://developer.android.com/jetpack/compose)（Apache 2.0）。
 - 衷心感谢原作者 **Dozener** 为本项目做出的卓越奠基与无私开源精神。
 - 特别感谢 [**FreneticWind60**](https://github.com/FreneticWind60/) 在项目各方面以及实体转换方面提供的巨大帮助与技术支持。
 - 我们始终坚持将所有引用组件、协议与原作者署名坦诚列于 README、官网及软件关于页的醒目位置——开源精神贵在以己度人，而非只写在角落的文件里。

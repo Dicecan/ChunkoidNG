@@ -2,8 +2,8 @@
 <resources>
     <string name="app_name">ChunkoidNG</string>
     <string name="app_tagline">Android向けオープンソースのMinecraftワールド変換ツール</string>
-    <string name="app_version_display">Next-Generation · Beta 0.9 (Compose MD3E)</string>
-    <string name="app_version_badge">Beta 0.9</string>
+    <string name="app_version_display">Next-Generation · Beta 0.10.0 (Compose MD3E)</string>
+    <string name="app_version_badge">Beta 0.10.0</string>
 
     <string name="common_ok">OK</string>
     <string name="common_cancel">キャンセル</string>
@@ -186,7 +186,7 @@
     <string name="about_team_org">保守組織</string>
     <string name="about_team_contributors">主要貢献者</string>
     <string name="about_team_license">オープンソースライセンス</string>
-    <string name="about_features_title">Beta 0.9 実装機能と特徴</string>
+    <string name="about_features_title">Beta 0.10.0 実装機能と特徴</string>
     <string name="about_feature_pack">リソースパック双方向変換ワークショップ</string>
     <string name="about_feature_pack_desc">Java版と統合版リソースパックの双方向変換、モデルとブロック状態のマッピング、テクスチャ適応、安全なMCMETAアニメーション展開に対応</string>
     <string name="about_feature_midi">MIDIからレッドストーン音楽・ワールド生成</string>
@@ -213,6 +213,8 @@
     <string name="about_dep_nbt_desc">Minecraft NBTデータ解析ライブラリ</string>
     <string name="about_dep_leveldb_desc">統合版チャンク・エンティティデータベースエンジン</string>
     <string name="about_dep_compose_desc">モダンMD3E UIデザインフレームワーク</string>
+    <string name="about_dep_encores2m_desc">回路図解析・無制限 3D ボクセルプレビュー・統合版構造変換エンジン</string>
+    <string name="about_dep_guava_desc">Java コレクション基盤および LevelDB ランタイムユーティリティ</string>
     <string name="about_dep_frenetic_desc">プロジェクト全般およびエンティティ変換における多大なご支援に感謝いたします</string>
     <string name="about_repo_btn">GitHub リポジトリ</string>
     <string name="about_website_btn">公式サイト</string>

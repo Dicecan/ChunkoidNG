@@ -1,8 +1,30 @@
 export const changelog = [
   {
+    version: 'Beta 0.10.0',
+    code: 10,
+    status: 'current',
+    highlight: {
+      'zh-CN': '全新「投影/结构管理」模块、无上限 3D 预览、基岩版存档结构导出、Chunker 1.21.0 与 14,184 条最新映射表',
+      en: 'New Schematic & Structure Manager, unlimited 3D preview, Bedrock world structure export, Chunker 1.21.0 & 14,184 latest block mappings',
+      ja: '新機能「回路図・構造管理」、無制限 3D プレビュー、統合版ワールド構造エクスポート、Chunker 1.21.0 & 最新 14,184 マッピング'
+    },
+    date: {
+      'zh-CN': '公开测试版',
+      en: 'Public Beta',
+      ja: '公開ベータ'
+    },
+    items: [
+      { type: 'feat', text: { 'zh-CN': '全新上线「投影/结构管理」模块：完整迁移重构 EncoreS2M，支持 .litematic / .schem / .schematic / .mcstructure 解析、多投影联合拼接、新建或注入 .mcworld 以及直接导出 .mcstructure。', en: 'Introduced the new Schematic & Structure Manager migrated from EncoreS2M, supporting .litematic / .schem / .schematic / .mcstructure, multi-structure assembly, creating/injecting .mcworld, and exporting .mcstructure.', ja: 'EncoreS2M を移行・再構築した「回路図・構造管理」モジュールを新設。.litematic / .schem / .schematic / .mcstructure の変換・複数配置・ワールド注入・.mcstructure 出力に対応。' } },
+      { type: 'feat', text: { 'zh-CN': '新增「基岩版存档结构导出」：支持直接扫描 .mcworld / .zip 存档 LevelDB 中的全部 structuretemplate_* 结构模板，支持 3D 预览、单个无损导出 .mcstructure、批量 ZIP 打包与一键转入投影转换。', en: 'Added Bedrock World Structure Export: scan LevelDB structuretemplate_* entries from .mcworld / .zip archives with 3D preview, single .mcstructure export, batch ZIP export, and converter handoff.', ja: '「統合版ワールド構造エクスポート」を追加。.mcworld / .zip 内の LevelDB 構造テンプレートをスキャンし、3D プレビュー・個別/一括 ZIP 出力に対応。' } },
+      { type: 'feat', text: { 'zh-CN': '彻底去除体素预览的方块数量上限，采用扁平 BitSet 遮挡剔除与自适应 LOD 步长/画布缩放，并修复 90°/270° 非正方形旋转错位问题。', en: 'Removed the preview block count cap using flat BitSet occlusion culling and adaptive LOD/scaling, and fixed 90°/270° non-square rotation coordinates.', ja: 'ボクセルプレビューのブロック数上限を撤廃し、BitSet 遮蔽カリングと適応 LOD を導入。90°/270° 回転時の座標ずれも修正。' } },
+      { type: 'feat', text: { 'zh-CN': '内置 Chunker CLI 内核升级至 1.21.0，方块映射表同步升级至 14,184 条最新规则（覆盖 1.21+ 苍白橡木、铜灯、试炼密室等新方块）。', en: 'Upgraded bundled Chunker CLI to 1.21.0 and expanded built-in Java → Bedrock block mappings to 14,184 up-to-date entries (covering 1.21+ Pale Oak, Copper Bulb, Trial Chambers, etc.).', ja: '内蔵 Chunker CLI を 1.21.0 に更新し、Java → Bedrock ブロックマッピングを最新 14,184 件へ大幅拡充。' } },
+      { type: 'fix', text: { 'zh-CN': '修复基岩版 SubChunk storageVersion 9 解码偏移、多投影 pasteAir 覆盖、方块实体世界坐标与合并、以及映射器跨版本缓存冲突等问题。', en: 'Fixed Bedrock SubChunk storageVersion 9 decoding, per-placement pasteAir handling, block entity world coordinates/merging, and cross-version mapper cache isolation.', ja: '統合版 SubChunk storageVersion 9 のデコード、複数配置時の pasteAir、ブロックエンティティ座標とマージ、マッパーのバージョンキャッシュ分離を修正。' } }
+    ]
+  },
+  {
     version: 'Beta 0.9',
     code: 9,
-    status: 'current',
+    status: 'past',
     highlight: {
       'zh-CN': '低版本 Android 配色修复、深浅色手动切换、MAID™ 系统版本展示与网易解密直达转换',
       en: 'Android 11 & below palette fix, manual light/dark theme switch, MAID™ OS info & NetEase decrypt handoff',
@@ -67,7 +89,7 @@ export const changelog = [
   {
     version: 'Beta 0.6',
     code: 6,
-    status: 'current',
+    status: 'past',
     highlight: {
       'zh-CN': '自适应硬件调优、首次启动欢迎向导、独立崩溃诊断与机型稳定性优化',
       en: 'Adaptive hardware tuning, welcome wizard, crash diagnostics and stability',
