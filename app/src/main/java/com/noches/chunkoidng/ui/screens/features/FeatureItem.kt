@@ -11,6 +11,7 @@ import androidx.compose.material.icons.outlined.MusicNote
 import androidx.compose.material.icons.outlined.Palette
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.Terminal
+import androidx.compose.material.icons.outlined.ViewInAr
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.foundation.lazy.staggeredgrid.StaggeredGridItemSpan
@@ -104,6 +105,18 @@ val chunkoidFeatures = listOf(
         accentContainerLight = FeatureColors.MidiConverterContainerLight,
         accentDark = FeatureColors.MidiConverterDark,
         accentContainerDark = FeatureColors.MidiConverterContainerDark
+    ),
+    FeatureItem(
+        id = "structure_manager",
+        titleRes = R.string.feature_struct_title,
+        subtitleRes = R.string.feature_struct_subtitle,
+        badgeRes = R.string.feature_struct_badge,
+        tagsRes = listOf(R.string.feature_struct_tag_1, R.string.feature_struct_tag_2, R.string.feature_struct_tag_3),
+        icon = Icons.Outlined.ViewInAr,
+        accentLight = FeatureColors.StructureManagerLight,
+        accentContainerLight = FeatureColors.StructureManagerContainerLight,
+        accentDark = FeatureColors.StructureManagerDark,
+        accentContainerDark = FeatureColors.StructureManagerContainerDark
     ),
     FeatureItem(
         id = "sandbox_terminal",
