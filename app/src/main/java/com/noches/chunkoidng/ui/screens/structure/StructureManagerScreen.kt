@@ -59,8 +59,15 @@ import com.noches.chunkoidng.core.structure.mapper.ModFilterMode
 import com.noches.chunkoidng.core.structure.model.*
 import com.noches.chunkoidng.core.structure.preview.PreviewMode
 import com.noches.chunkoidng.core.structure.preview.RenderStats
+import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.Md3eCardHeader
+import com.noches.chunkoidng.ui.components.Md3eSectionCard
+import com.noches.chunkoidng.ui.components.Md3eSegmentOption
+import com.noches.chunkoidng.ui.components.Md3eSegmentedSwitch
 import com.noches.chunkoidng.ui.navigation.AppNavigationRequests
 import com.noches.chunkoidng.ui.theme.ChipBadgeShape
+import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 import com.noches.chunkoidng.ui.theme.PillShape
 import java.util.Locale
 
@@ -73,7 +80,6 @@ fun StructureManagerScreen(
     val state by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    // 处理外部 Intent / DeepLink 传入的投影或结构文件
     val stagedFiles by AppNavigationRequests.stagedFilesByRoute.collectAsState()
     LaunchedEffect(stagedFiles["structure_manager"]?.requestId) {
         AppNavigationRequests.consumeIncomingFile("structure_manager")?.let { payload ->
@@ -152,86 +158,24 @@ fun StructureManagerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(R.string.feature_struct_title),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back)
-                        )
-                    }
-                }
+            ChunkoidSubPageTopBar(
+                title = stringResource(R.string.feature_struct_title),
+                onNavigateBack = onNavigateBack
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            // 顶部胶囊式分段切换栏（贴合 ChunkoidNG Material 3 Expressive 风格）
-            Surface(
-                shape = PillShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 8.dp)
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp)
-                ) {
-                    val tabs = listOf(
-                        Triple(StructureTab.SCHEMATIC_CONVERT, R.string.struct_tab_convert, Icons.Outlined.ViewInAr),
-                        Triple(StructureTab.BEDROCK_EXPORT, R.string.struct_tab_bedrock_export, Icons.Outlined.Archive)
-                    )
-                    tabs.forEach { (tab, labelRes, icon) ->
-                        val selected = state.activeTab == tab
-                        Surface(
-                            shape = PillShape,
-                            color = if (selected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clip(PillShape)
-                                .clickable { viewModel.setActiveTab(tab) }
-                        ) {
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 10.dp, vertical = 10.dp),
-                                horizontalArrangement = Arrangement.Center,
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Icon(
-                                    imageVector = icon,
-                                    contentDescription = null,
-                                    tint = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp)
-                                )
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = stringResource(labelRes),
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                    color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                        }
-                    }
-                }
-            }
+        ChunkoidResponsiveContainer(modifier = Modifier.padding(innerPadding)) { hPadding ->
+            Column(modifier = Modifier.fillMaxSize()) {
+                Md3eSegmentedSwitch(
+                    options = listOf(
+                        Md3eSegmentOption(StructureTab.SCHEMATIC_CONVERT, stringResource(R.string.struct_tab_convert), Icons.Outlined.ViewInAr),
+                        Md3eSegmentOption(StructureTab.BEDROCK_EXPORT, stringResource(R.string.struct_tab_bedrock_export), Icons.Outlined.Archive)
+                    ),
+                    selectedValue = state.activeTab,
+                    onSelect = { viewModel.setActiveTab(it) },
+                    modifier = Modifier.padding(horizontal = hPadding, vertical = 8.dp)
+                )
 
-            // 错误提示条
             AnimatedVisibility(visible = !state.errorMessage.isNullOrBlank()) {
                 Surface(
                     color = MaterialTheme.colorScheme.errorContainer,
@@ -296,10 +240,10 @@ fun StructureManagerScreen(
                     )
                 }
             }
+            }
         }
     }
 
-    // 子投影坐标/对齐配置弹窗
     editingExtra?.let { entry ->
         ChildSchematicConfigDialog(
             entry = entry,
@@ -311,7 +255,6 @@ fun StructureManagerScreen(
         )
     }
 
-    // 自定义超平坦地形层弹窗
     if (showCustomLayerDialog) {
         CustomLayerEditorDialog(
             initialLayers = state.customLayers,
@@ -323,7 +266,6 @@ fun StructureManagerScreen(
         )
     }
 
-    // 转换完成结果弹窗
     if (state.showResultDialog && state.lastResult != null) {
         val res = state.lastResult!!
         AlertDialog(
@@ -403,10 +345,11 @@ private fun SchematicConvertTabContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. 投影文件选择与多投影管理卡片
-        ElevatedCard(
+
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge
+            shape = ExpressiveShapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
         ) {
             Column(
                 modifier = Modifier
@@ -502,7 +445,6 @@ private fun SchematicConvertTabContent(
                     }
                 }
 
-                // 多投影列表
                 if (state.extraSchematics.isNotEmpty()) {
                     HorizontalDivider()
                     Text(
@@ -547,7 +489,6 @@ private fun SchematicConvertTabContent(
             }
         }
 
-        // 2. 无上限 3D/2D 交互式体素预览卡片
         if (state.sourceUri != null && (state.previewSchematic != null || state.isPreviewLoading)) {
             UnlimitedVoxelPreviewCard(
                 title = stringResource(R.string.struct_preview_title),
@@ -597,10 +538,10 @@ private fun SchematicConvertTabContent(
             )
         }
 
-        // 3. 输出模式与世界配置卡片
-        ElevatedCard(
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge
+            shape = ExpressiveShapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
         ) {
             Column(
                 modifier = Modifier
@@ -614,7 +555,6 @@ private fun SchematicConvertTabContent(
                     fontWeight = FontWeight.Bold
                 )
 
-                // 模式选择：胶囊式分段切换（新建世界 / 注入已有存档）
                 Surface(
                     shape = PillShape,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -695,7 +635,6 @@ private fun SchematicConvertTabContent(
                         modifier = Modifier.fillMaxWidth()
                     )
 
-                    // 地形预设
                     Text(
                         text = stringResource(R.string.struct_terrain_label),
                         style = MaterialTheme.typography.labelLarge
@@ -723,7 +662,6 @@ private fun SchematicConvertTabContent(
                     }
                 }
 
-                // 目标基岩版本
                 Text(
                     text = stringResource(R.string.struct_target_version_label),
                     style = MaterialTheme.typography.labelLarge
@@ -742,7 +680,6 @@ private fun SchematicConvertTabContent(
                     }
                 }
 
-                // 放置对齐与坐标
                 Text(
                     text = stringResource(R.string.struct_alignment_label),
                     style = MaterialTheme.typography.labelLarge
@@ -779,7 +716,6 @@ private fun SchematicConvertTabContent(
                     Switch(checked = state.pasteAir, onCheckedChange = viewModel::setPasteAir)
                 }
 
-                // 高级选项折叠区（模组过滤 / 回退方块 / 自定义映射表）
                 TextButton(onClick = onToggleAdvanced) {
                     Icon(
                         imageVector = if (showAdvancedOptions) Icons.Outlined.ExpandLess else Icons.Outlined.ExpandMore,
@@ -826,7 +762,6 @@ private fun SchematicConvertTabContent(
             }
         }
 
-        // 4. 转换进度与执行按钮
         if (state.isConverting) {
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
@@ -926,10 +861,11 @@ private fun BedrockWorldExportTabContent(
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // 1. 选择基岩版存档卡片
-        ElevatedCard(
+
+        Card(
             modifier = Modifier.fillMaxWidth(),
-            shape = MaterialTheme.shapes.extraLarge
+            shape = ExpressiveShapes.large,
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
         ) {
             Column(
                 modifier = Modifier
@@ -1005,7 +941,6 @@ private fun BedrockWorldExportTabContent(
             }
         }
 
-        // 2. 选中结构的无上限 3D/2D 预览卡片
         if (state.activeExportPreviewKey != null && (state.exportPreviewSchematic != null || state.isExportPreviewLoading)) {
             val activeInfo = state.scannedStructures.find { it.keyName == state.activeExportPreviewKey }
             UnlimitedVoxelPreviewCard(
@@ -1024,11 +959,11 @@ private fun BedrockWorldExportTabContent(
             )
         }
 
-        // 3. 结构列表与导出操作
         if (state.scannedStructures.isNotEmpty()) {
-            ElevatedCard(
+            Card(
                 modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge
+                shape = ExpressiveShapes.large,
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
             ) {
                 Column(
                     modifier = Modifier
@@ -1189,9 +1124,10 @@ private fun UnlimitedVoxelPreviewCard(
         offset += offsetChange
     }
 
-    ElevatedCard(
+    Card(
         modifier = Modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.extraLarge
+        shape = ExpressiveShapes.large,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer)
     ) {
         Column(
             modifier = Modifier
@@ -1282,7 +1218,6 @@ private fun UnlimitedVoxelPreviewCard(
                 }
             }
 
-            // 预览视口（无方块数上限限制，任何尺寸均可渲染）
             Surface(
                 shape = RoundedCornerShape(18.dp),
                 color = Color(0xFF14171A),
@@ -1338,7 +1273,6 @@ private fun UnlimitedVoxelPreviewCard(
                 }
             }
 
-            // Y 轴内部剖切滑块（安全处理 height == 1）
             if (schematic != null && schematic.height > 1) {
                 Column {
                     Row(

@@ -70,6 +70,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.noches.chunkoidng.R
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.ChunkoidTopBarActionButton
 import com.noches.chunkoidng.core.runtime.JavaProcessManager
 import com.noches.chunkoidng.core.runtime.JavaRuntimeEnvironment
 import com.noches.chunkoidng.core.runtime.TerminalEasterEggEngine
@@ -197,28 +199,14 @@ fun ConsoleScreen(
     Scaffold(
         snackbarHost = { SnackbarHost(snackbarHostState) },
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            stringResource(R.string.console_title),
-                            fontWeight = FontWeight.Bold,
-                            style = MaterialTheme.typography.titleMedium
-                        )
-                        Text(
-                            "OpenJDK 17 • aarch64 • Chunker CLI",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
-                        )
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                    }
-                },
+            ChunkoidSubPageTopBar(
+                title = stringResource(R.string.console_title),
+                subtitle = "OpenJDK 17 • aarch64 • Chunker CLI",
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(
+                    ChunkoidTopBarActionButton(
+                        icon = Icons.Outlined.ContentCopy,
+                        contentDescription = stringResource(R.string.common_copy),
                         onClick = {
                             val fullLog = logs.joinToString("\n")
                             clipboardManager.setText(AnnotatedString(fullLog))
@@ -226,31 +214,16 @@ fun ConsoleScreen(
                                 snackbarHostState.showSnackbar(context.getString(R.string.toast_logs_copied))
                             }
                         }
-                    ) {
-                        Icon(
-                            Icons.Outlined.ContentCopy,
-                            contentDescription = stringResource(R.string.common_copy),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-
-                    IconButton(
+                    )
+                    ChunkoidTopBarActionButton(
+                        icon = Icons.Outlined.DeleteOutline,
+                        contentDescription = stringResource(R.string.common_clear),
                         onClick = {
                             logs.clear()
                             logs.add(context.getString(R.string.console_log_cleared))
                         }
-                    ) {
-                        Icon(
-                            Icons.Outlined.DeleteOutline,
-                            contentDescription = stringResource(R.string.common_clear),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    titleContentColor = MaterialTheme.colorScheme.onSurface
-                ),
+                    )
+                }
             )
         },
         containerColor = MaterialTheme.colorScheme.background

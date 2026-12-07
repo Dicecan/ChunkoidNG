@@ -99,7 +99,7 @@ class StructureManagerTest {
 
     @Test
     fun testMcworldGenerationAndBedrockStructureExport() {
-        // 1. 生成一个包含方块的测试 .mcworld
+
         val blocks = Array(2 * 2 * 2) { UniversalBlock("minecraft", "diamond_block") }
         val schem = SchematicData(2, 2, 2, blocks)
         val mcworldFile = File(tempFolder.root, "generated.mcworld")
@@ -115,7 +115,6 @@ class StructureManagerTest {
         assertTrue(mcworldFile.exists() && mcworldFile.length() > 0)
         assertTrue(result.chunksGenerated >= 1)
 
-        // 2. 创建一个含 structuretemplate_mystructure:house 的基岩版目录，验证扫描与导出
         val worldDir = tempFolder.newFolder("bedrock_with_struct")
         File(worldDir, "levelname.txt").writeText("StructWorld", Charsets.UTF_8)
         val dbDir = File(worldDir, "db").apply { mkdirs() }

@@ -276,13 +276,6 @@ object BlockColorPalette {
     }
 }
 
-/**
- * 无方块数量上限的体素预览渲染器：
- * - 彻底移除原先超过 200 万方块就跳过渲染的硬限制
- * - 修复旋转 90°/270° 时的非正方形坐标映射 Bug
- * - 使用一维 BitSet 替代三维对象数组进行遮挡剔除，大幅降低内存开销
- * - 超大结构自动按自适应步长/画布缩放完整居中显示，避免裁切与 OOM
- */
 object VoxelPreviewRenderer {
 
     private const val MAX_BITMAP_DIM = 1600
@@ -299,7 +292,6 @@ object VoxelPreviewRenderer {
         val origH = min(schematic.height, maxRenderY + 1).coerceAtLeast(1)
         val origL = schematic.length.coerceAtLeast(1)
 
-        // 自适应采样步长：当单轴非常大时进行均匀步长采样，保证任意体量结构都能快速完整渲染而不 OOM
         val maxAxis = max(origW, max(origH, origL))
         val step = if (maxAxis > TARGET_MAX_GRID_AXIS) {
             ceil(maxAxis.toDouble() / TARGET_MAX_GRID_AXIS.toDouble()).toInt().coerceAtLeast(1)
@@ -314,7 +306,6 @@ object VoxelPreviewRenderer {
         val normRot = ((rotation % 4) + 4) % 4
         val (effW, effL) = if (normRot == 1 || normRot == 3) Pair(gridL, gridW) else Pair(gridW, gridL)
 
-        // 使用扁平一维 IntArray + BitSet（每方块仅 4 bytes + 1 bit，彻底告别三维对象数组内存爆炸）
         val gridSize = gridW * gridH * gridL
         val colorGrid = IntArray(gridSize)
         val opaqueBits = BitSet(gridSize)
@@ -337,7 +328,6 @@ object VoxelPreviewRenderer {
             }
         }
 
-        // 动态计算 voxelSize 使整个结构完整落入画布内（不再裁切超大结构）
         val padding = 24f
         val availDim = (targetResolution.coerceIn(320, MAX_BITMAP_DIM) - padding * 2).coerceAtLeast(200f)
         val rawSpanW = (effW + effL).toFloat()
@@ -379,7 +369,6 @@ object VoxelPreviewRenderer {
                 opaqueBits.get(gridIdx(x, y, z + 1))
         }
 
-        // Back-to-Front 画家算法 + 修复 90°/270° 旋转坐标映射
         for (sum in 0 until (effW + effL - 1)) {
             val rxStart = max(0, sum - (effL - 1))
             val rxEnd = min(effW - 1, sum)
@@ -472,7 +461,6 @@ object VoxelPreviewRenderer {
         val origH = min(schematic.height, maxRenderY + 1).coerceAtLeast(1)
         val origL = schematic.length.coerceAtLeast(1)
 
-        // 限制最大纹理边长 1600px，超大图自动均匀步长采样，避免 Bitmap OOM
         val maxSpan = max(origW, origL)
         val step = if (maxSpan > MAX_BITMAP_DIM) {
             ceil(maxSpan.toDouble() / MAX_BITMAP_DIM.toDouble()).toInt().coerceAtLeast(1)
@@ -552,7 +540,7 @@ object VoxelPreviewRenderer {
     ): Int {
         val primary = BlockColorPalette.getBlockColor(schematic.getBlock(sx, sy, sz))
         if (step <= 1 || Color.alpha(primary) > 0) return primary
-        // 当 step > 1 且格点本身为空气时，探测同单元中心与顶部，避免薄墙体在降采样时消失
+
         val midX = min(sx + step / 2, w - 1)
         val midY = min(sy + step / 2, h - 1)
         val midZ = min(sz + step / 2, l - 1)

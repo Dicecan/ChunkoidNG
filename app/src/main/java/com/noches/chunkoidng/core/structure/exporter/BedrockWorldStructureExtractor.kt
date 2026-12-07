@@ -19,13 +19,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipFile
 import java.util.zip.ZipOutputStream
 
-/**
- * 基岩版存档结构提取与导出引擎：
- * - 支持直接扫描 .mcworld / .zip 存档包或已解压的基岩版世界目录
- * - 从 LevelDB 中读取全部 `structuretemplate_*` 结构记录
- * - 支持解析为 SchematicData 进行 3D/2D 可视化预览
- * - 支持单个或批量无损导出为基岩版标准 `.mcstructure` 文件
- */
 object BedrockWorldStructureExtractor {
 
     private const val STRUCTURE_PREFIX = "structuretemplate_"
@@ -43,9 +36,6 @@ object BedrockWorldStructureExtractor {
         }
     }
 
-    /**
-     * 扫描基岩版存档（.mcworld / .zip 或目录）中的所有结构模板
-     */
     fun scanWorld(worldFileOrDir: File, cacheRoot: File? = null): ExtractedWorldSession {
         require(worldFileOrDir.exists()) { "World path does not exist: ${worldFileOrDir.absolutePath}" }
 
@@ -112,9 +102,6 @@ object BedrockWorldStructureExtractor {
         )
     }
 
-    /**
-     * 读取指定结构的原始 .mcstructure NBT 字节（无损保留所有数据）
-     */
     fun readRawStructureBytes(worldDir: File, structureKeyName: String): ByteArray {
         val rootDir = resolveWorldRoot(worldDir)
         val dbDir = File(rootDir, "db")
@@ -129,18 +116,12 @@ object BedrockWorldStructureExtractor {
         }
     }
 
-    /**
-     * 读取并解析为 SchematicData，供预览或进一步转换使用
-     */
     fun loadSchematicData(worldDir: File, structureKeyName: String): SchematicData {
         val raw = readRawStructureBytes(worldDir, structureKeyName)
         val compound = NbtReadHelper.readLittleEndianCompound(raw)
         return McStructureParser().parseFromCompound(compound)
     }
 
-    /**
-     * 导出单个结构为 .mcstructure 文件
-     */
     fun exportSingle(worldDir: File, structureKeyName: String, destinationFile: File): File {
         val raw = readRawStructureBytes(worldDir, structureKeyName)
         destinationFile.parentFile?.mkdirs()
@@ -148,9 +129,6 @@ object BedrockWorldStructureExtractor {
         return destinationFile
     }
 
-    /**
-     * 批量导出多个结构为 .zip 压缩包（内含各个 .mcstructure 文件）
-     */
     fun exportBatchToZip(
         worldDir: File,
         structures: List<BedrockStructureInfo>,

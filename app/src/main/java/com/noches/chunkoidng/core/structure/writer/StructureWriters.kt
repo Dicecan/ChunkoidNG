@@ -62,7 +62,7 @@ object StructureSubChunkCodec {
 
         val baos = ByteArrayOutputStream(SUBCHUNK_SIZE + palette.size * 64)
         baos.write(storageVersion.toInt())
-        baos.write(1) // layerCount = 1
+        baos.write(1)
         if (storageVersion.toInt() == 9) {
             baos.write(subChunkIndex.toInt())
         }
@@ -90,9 +90,6 @@ object StructureSubChunkCodec {
         return baos.toByteArray()
     }
 
-    /**
-     * 解码基岩版 SubChunk（完整兼容 storageVersion 8 与 9！）
-     */
     fun decode(bytes: ByteArray): Array<BedrockBlockState>? {
         if (bytes.size < 3) return null
         return try {
@@ -101,7 +98,6 @@ object StructureSubChunkCodec {
             val layerCount = bytes[offset++].toInt() and 0xFF
             if (layerCount <= 0) return null
 
-            // 修复 Bug：基岩版 1.18+ storageVersion 9 在 layerCount 后多 1 字节 subChunkIndex
             if (storageVersion == 9) {
                 if (offset >= bytes.size) return null
                 offset++
@@ -113,7 +109,7 @@ object StructureSubChunkCodec {
 
             if (bitsPerBlock == 0) {
                 if (offset >= bytes.size) return Array(SUBCHUNK_SIZE) { BedrockBlockState.AIR }
-                // 0-bit palette 可能有或没有 4 字节 paletteSize，安全探测 NBT 起始字节 0x0A
+
                 val bais = if (bytes[offset] == 0x0A.toByte()) {
                     ByteArrayInputStream(bytes, offset, bytes.size - offset)
                 } else {
@@ -481,7 +477,6 @@ class McworldStructureWriter(
                 }
             }
 
-            // 支持基岩版 zip 内套一层根目录的场景
             val worldRoot = resolveWorldRoot(tempDir)
             val dbDir = File(worldRoot, "db")
             dbDir.mkdirs()
@@ -502,7 +497,6 @@ class McworldStructureWriter(
                     }
                 }
 
-                // 修复 Bug：将方块实体坐标转为世界绝对坐标，并与现有区块方块实体合并而非覆盖
                 val blockEntityMap = HashMap<Pair<Int, Int>, MutableList<NbtCompound>>()
                 for (pl in loadedPlacements) {
                     for (be in pl.data.blockEntities) {
@@ -707,9 +701,6 @@ class McworldStructureWriter(
     }
 }
 
-/**
- * 将任意 SchematicData 导出为基岩版标准 .mcstructure 文件（Little-Endian NBT）
- */
 object McStructureWriter {
 
     fun write(
@@ -741,7 +732,6 @@ object McStructureWriter {
         val primaryIndices = ArrayList<NbtInt>(total)
         val secondaryIndices = ArrayList<NbtInt>(total)
 
-        // Bedrock .mcstructure 索引顺序: X * (H * L) + Y * L + Z
         for (x in 0 until w) {
             for (y in 0 until h) {
                 for (z in 0 until l) {

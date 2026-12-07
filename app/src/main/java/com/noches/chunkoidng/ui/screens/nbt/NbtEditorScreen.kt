@@ -55,6 +55,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.lifecycle.viewmodel.compose.viewModel
 import br.com.gamemods.nbtmanipulator.*
 import com.noches.chunkoidng.R
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.ChunkoidTopBarActionButton
 import com.noches.chunkoidng.core.leveldb.LevelDbCategory
 import com.noches.chunkoidng.core.leveldb.LevelDbRecord
 import com.noches.chunkoidng.core.nbt.MinecraftSemanticDescriptor
@@ -76,6 +78,13 @@ fun NbtEditorScreen(
         state.userMessage?.let { msg ->
             snackbarHostState.showSnackbar(msg)
             viewModel.clearUserMessage()
+        }
+    }
+
+    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
+    LaunchedEffect(stagedFiles["nbt_editor"]?.requestId) {
+        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("nbt_editor")?.let { payload ->
+            viewModel.openFileFromUri(payload.uri)
         }
     }
 
@@ -117,54 +126,39 @@ fun NbtEditorScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text(
-                            text = if (state.mode == NbtEditorMode.EMPTY) {
-                                stringResource(R.string.nbt_editor_title)
-                            } else {
-                                state.title
-                            },
-                            style = MaterialTheme.typography.titleMedium,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        state.subtitle?.let {
-                            Text(
-                                text = it,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
-                    }
+            ChunkoidSubPageTopBar(
+                title = if (state.mode == NbtEditorMode.EMPTY) {
+                    stringResource(R.string.nbt_editor_title)
+                } else {
+                    state.title
                 },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        if (!viewModel.handleBack()) {
-                            onNavigateBack()
-                        }
-                    }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null)
+                subtitle = state.subtitle,
+                onNavigateBack = {
+                    if (!viewModel.handleBack()) {
+                        onNavigateBack()
                     }
                 },
                 actions = {
                     when (state.mode) {
                         NbtEditorMode.NBT_TREE -> {
-                            IconButton(onClick = { viewModel.saveCurrent() }) {
-                                Icon(Icons.Default.Save, contentDescription = stringResource(R.string.nbt_save_file))
-                            }
-                            IconButton(onClick = {
-                                val rootNode = state.treeNodes.firstOrNull { it.depth == 0 }
-                                if (rootNode != null) viewModel.requestAddTag(rootNode)
-                            }) {
-                                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.nbt_add_tag))
-                            }
-                            IconButton(onClick = { showMenu = true }) {
-                                Icon(Icons.Default.MoreVert, contentDescription = null)
-                            }
+                            ChunkoidTopBarActionButton(
+                                icon = Icons.Default.Save,
+                                contentDescription = stringResource(R.string.nbt_save_file),
+                                onClick = { viewModel.saveCurrent() }
+                            )
+                            ChunkoidTopBarActionButton(
+                                icon = Icons.Default.Add,
+                                contentDescription = stringResource(R.string.nbt_add_tag),
+                                onClick = {
+                                    val rootNode = state.treeNodes.firstOrNull { it.depth == 0 }
+                                    if (rootNode != null) viewModel.requestAddTag(rootNode)
+                                }
+                            )
+                            ChunkoidTopBarActionButton(
+                                icon = Icons.Default.MoreVert,
+                                contentDescription = stringResource(R.string.common_all),
+                                onClick = { showMenu = true }
+                            )
                             DropdownMenu(
                                 expanded = showMenu,
                                 onDismissRequest = { showMenu = false }

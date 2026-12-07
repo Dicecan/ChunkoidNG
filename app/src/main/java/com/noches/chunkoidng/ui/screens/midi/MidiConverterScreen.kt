@@ -25,6 +25,12 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noches.chunkoidng.R
+import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.Md3eCardHeader
+import com.noches.chunkoidng.ui.components.Md3eSectionCard
+import com.noches.chunkoidng.ui.components.Md3eStatusBadge
+import com.noches.chunkoidng.ui.theme.PillShape
 import java.io.File
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -36,6 +42,13 @@ fun MidiConverterScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
+    LaunchedEffect(stagedFiles["midi_converter"]?.requestId) {
+        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("midi_converter")?.let { payload ->
+            viewModel.onMidiSelected(payload.uri, payload.displayName)
+        }
+    }
 
     val midiPickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -82,62 +95,34 @@ fun MidiConverterScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.midi_conv_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back)
-                        )
-                    }
-                }
+            ChunkoidSubPageTopBar(
+                title = stringResource(R.string.midi_conv_title),
+                onNavigateBack = onNavigateBack
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            ElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge
+        ChunkoidResponsiveContainer(modifier = Modifier.padding(innerPadding)) { hPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = hPadding, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FilledTonalIconButton(onClick = { midiPickerLauncher.launch(arrayOf("audio/midi", "audio/mid", "*/*")) }) {
-                            Icon(Icons.Outlined.MusicNote, contentDescription = null)
+                Md3eSectionCard(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Md3eCardHeader(
+                        title = if (uiState.selectedMidiName.isNotBlank()) uiState.selectedMidiName else stringResource(R.string.midi_conv_select_file),
+                        subtitle = stringResource(R.string.midi_conv_select_file_desc),
+                        icon = Icons.Outlined.MusicNote,
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = { midiPickerLauncher.launch(arrayOf("audio/midi", "audio/mid", "*/*")) },
+                                shape = PillShape
+                            ) {
+                                Text(stringResource(R.string.common_select), maxLines = 1)
+                            }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (uiState.selectedMidiName.isNotBlank()) uiState.selectedMidiName else stringResource(R.string.midi_conv_select_file),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = stringResource(R.string.midi_conv_select_file_desc),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Button(onClick = { midiPickerLauncher.launch(arrayOf("audio/midi", "audio/mid", "*/*")) }) {
-                            Text(stringResource(R.string.common_select))
-                        }
-                    }
+                    )
 
                     if (uiState.parsedSong != null) {
                         val parsed = uiState.parsedSong!!
@@ -146,41 +131,22 @@ fun MidiConverterScreen(
                         val sec = durationSec % 60
                         val timeStr = "%02d:%02d".format(min, sec)
 
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.midi_conv_song_info,
-                                    parsed.title,
-                                    parsed.tracks.size,
-                                    parsed.notes.size,
-                                    timeStr
-                                ),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
+                        Md3eStatusBadge(
+                            text = stringResource(
+                                R.string.midi_conv_song_info,
+                                parsed.title,
+                                parsed.tracks.size,
+                                parsed.notes.size,
+                                timeStr
                             )
-                        }
+                        )
                     }
                 }
-            }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.midi_conv_tuning_options),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                Md3eSectionCard {
+                    Md3eCardHeader(
+                        title = stringResource(R.string.midi_conv_tuning_options),
+                        icon = Icons.Outlined.Tune
                     )
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -211,22 +177,11 @@ fun MidiConverterScreen(
                         )
                     }
                 }
-            }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.midi_conv_export_mode),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                Md3eSectionCard {
+                    Md3eCardHeader(
+                        title = stringResource(R.string.midi_conv_export_mode),
+                        icon = Icons.Outlined.Output
                     )
 
                     FlowRow(
@@ -237,27 +192,32 @@ fun MidiConverterScreen(
                         FilterChip(
                             selected = uiState.selectedExportMode == MidiExportMode.FLAT_WORLD,
                             onClick = { viewModel.setExportMode(MidiExportMode.FLAT_WORLD) },
-                            label = { Text(stringResource(R.string.midi_mode_flat_world)) }
+                            label = { Text(stringResource(R.string.midi_mode_flat_world)) },
+                            shape = PillShape
                         )
                         FilterChip(
                             selected = uiState.selectedExportMode == MidiExportMode.INJECT_WORLD,
                             onClick = { viewModel.setExportMode(MidiExportMode.INJECT_WORLD) },
-                            label = { Text(stringResource(R.string.midi_mode_inject)) }
+                            label = { Text(stringResource(R.string.midi_mode_inject)) },
+                            shape = PillShape
                         )
                         FilterChip(
                             selected = uiState.selectedExportMode == MidiExportMode.STRUCTURE,
                             onClick = { viewModel.setExportMode(MidiExportMode.STRUCTURE) },
-                            label = { Text(stringResource(R.string.midi_mode_structure)) }
+                            label = { Text(stringResource(R.string.midi_mode_structure)) },
+                            shape = PillShape
                         )
                         FilterChip(
                             selected = uiState.selectedExportMode == MidiExportMode.FUNCTION,
                             onClick = { viewModel.setExportMode(MidiExportMode.FUNCTION) },
-                            label = { Text(stringResource(R.string.midi_mode_function)) }
+                            label = { Text(stringResource(R.string.midi_mode_function)) },
+                            shape = PillShape
                         )
                         FilterChip(
                             selected = uiState.selectedExportMode == MidiExportMode.NBS,
                             onClick = { viewModel.setExportMode(MidiExportMode.NBS) },
-                            label = { Text(stringResource(R.string.midi_mode_nbs)) }
+                            label = { Text(stringResource(R.string.midi_mode_nbs)) },
+                            shape = PillShape
                         )
                     }
 
@@ -337,56 +297,35 @@ fun MidiConverterScreen(
                         }
                     }
                 }
-            }
 
             if (uiState.isParsing) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                Md3eSectionCard {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp
-                            )
-                            Text(
-                                text = stringResource(R.string.midi_conv_parsing),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium
-                            )
-                        }
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(20.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Text(
+                            text = stringResource(R.string.midi_conv_parsing),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium
+                        )
                     }
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
 
             if (uiState.isGenerating) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        Text(
-                            text = if (uiState.statusMessage.isNotBlank()) uiState.statusMessage else stringResource(R.string.midi_conv_generating),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium
-                        )
-                        LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                    }
+                Md3eSectionCard {
+                    Text(
+                        text = if (uiState.statusMessage.isNotBlank()) uiState.statusMessage else stringResource(R.string.midi_conv_generating),
+                        style = MaterialTheme.typography.bodyMedium,
+                        fontWeight = FontWeight.Medium
+                    )
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                 }
             }
 
@@ -599,8 +538,8 @@ fun MidiConverterScreen(
                 enabled = !uiState.isGenerating && !uiState.isParsing && uiState.selectedMidiUri != null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                shape = MaterialTheme.shapes.medium
+                    .height(54.dp),
+                shape = PillShape
             ) {
                 Icon(Icons.Outlined.Build, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -610,6 +549,8 @@ fun MidiConverterScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         }
     }
 }

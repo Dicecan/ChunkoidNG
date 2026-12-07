@@ -57,7 +57,6 @@ data class ExtraSchematicEntry(
 data class StructureManagerUiState(
     val activeTab: StructureTab = StructureTab.SCHEMATIC_CONVERT,
 
-    // --- Tab 1: Schematic -> Bedrock World / .mcstructure ---
     val operationMode: StructureOperationMode = StructureOperationMode.CREATE_NEW,
     val sourceUri: Uri? = null,
     val sourceFileName: String = "",
@@ -84,8 +83,7 @@ data class StructureManagerUiState(
     val fallbackBlockId: String = "minecraft:stone",
     val customMappingsPathOrUrl: String = "",
 
-    // Preview (No block count limit!)
-    val selectedPreviewIndex: Int = 0, // -1 combined, 0 primary, 1..N extras
+    val selectedPreviewIndex: Int = 0,
     val previewMode: PreviewMode = PreviewMode.ISOMETRIC_3D,
     val previewRotation: Int = 0,
     val previewMaxRenderY: Int = 0,
@@ -94,7 +92,6 @@ data class StructureManagerUiState(
     val previewStats: RenderStats? = null,
     val isPreviewLoading: Boolean = false,
 
-    // Conversion state
     val isConverting: Boolean = false,
     val progressFraction: Float = 0f,
     val progressMessage: String = "",
@@ -104,7 +101,6 @@ data class StructureManagerUiState(
     val errorMessage: String? = null,
     val infoMessage: String? = null,
 
-    // --- Tab 2: Bedrock World Structure Export ---
     val scanWorldName: String = "",
     val isScanningWorld: Boolean = false,
     val scannedStructures: List<BedrockStructureInfo> = emptyList(),
@@ -381,7 +377,7 @@ class StructureManagerViewModel(application: Application) : AndroidViewModel(app
         val spanY = (maxY - minY + 1).coerceAtLeast(1)
         val spanZ = (maxZ - minZ + 1).coerceAtLeast(1)
         val totalLong = spanX.toLong() * spanY.toLong() * spanZ.toLong()
-        // 避免超远坐标跨度导致合并预览数组 OOM（仍完整保留坐标比例）
+
         val maxMergedVoxels = 12_000_000L
         val scaleDown = if (totalLong > maxMergedVoxels) {
             Math.cbrt(totalLong.toDouble() / maxMergedVoxels.toDouble()).toInt().coerceAtLeast(2)
@@ -531,9 +527,6 @@ class StructureManagerViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /**
-     * 将当前主投影直接导出为基岩版 .mcstructure 文件到用户选定的 SAF Uri
-     */
     fun exportCurrentSchematicAsMcStructure(context: Context, destinationUri: Uri, onComplete: (Boolean) -> Unit) {
         val schematic = primaryParsedSchematic ?: resolveActivePreviewSchematic() ?: run {
             onComplete(false)
@@ -585,10 +578,6 @@ class StructureManagerViewModel(application: Application) : AndroidViewModel(app
             }
         }
     }
-
-    // =========================================================================
-    // Tab 2: Bedrock World Structure Export
-    // =========================================================================
 
     fun scanBedrockWorldArchive(context: Context, uri: Uri) {
         val (name, _) = queryFileMeta(context, uri)
@@ -811,9 +800,6 @@ class StructureManagerViewModel(application: Application) : AndroidViewModel(app
         }
     }
 
-    /**
-     * 将扫描出的基岩版结构直接加载到 Tab 1（投影转换与注入）进行跨世界注入或编辑
-     */
     fun sendBedrockStructureToConverter(info: BedrockStructureInfo) {
         val session = activeScanSession ?: return
         _uiState.update { it.copy(activeTab = StructureTab.SCHEMATIC_CONVERT, isPreviewLoading = true, errorMessage = null) }

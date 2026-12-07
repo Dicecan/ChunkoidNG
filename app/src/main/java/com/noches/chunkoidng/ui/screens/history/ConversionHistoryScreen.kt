@@ -33,6 +33,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.noches.chunkoidng.R
+import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.ChunkoidTopBarActionButton
 import com.noches.chunkoidng.core.world.ArchiveManager
 import com.noches.chunkoidng.core.world.ConversionHistoryRecord
 import com.noches.chunkoidng.core.world.HistoryManager
@@ -155,64 +158,60 @@ fun ConversionHistoryScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (selectionMode) {
-                        Text(
-                            stringResource(R.string.history_selected_count, selectedIds.size),
-                            fontWeight = FontWeight.Bold
-                        )
-                    } else {
-                        Text(stringResource(R.string.history_title), fontWeight = FontWeight.Bold)
-                    }
+            ChunkoidSubPageTopBar(
+                title = if (selectionMode) {
+                    stringResource(R.string.history_selected_count, selectedIds.size)
+                } else {
+                    stringResource(R.string.history_title)
                 },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            Icons.AutoMirrored.Outlined.ArrowBack,
-                            contentDescription = stringResource(R.string.history_back_desc)
-                        )
-                    }
-                },
+                onNavigateBack = onNavigateBack,
+                backContentDescription = stringResource(R.string.history_back_desc),
                 actions = {
                     if (selectionMode) {
-                        IconButton(
+                        ChunkoidTopBarActionButton(
+                            icon = Icons.Outlined.Delete,
+                            contentDescription = stringResource(R.string.history_delete_selected),
                             onClick = { requestDelete(selectedIds) },
                             enabled = selectedIds.isNotEmpty()
-                        ) {
-                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.history_delete_selected))
-                        }
-                        IconButton(onClick = {
-                            selectionMode = false
-                            selectedIds = emptySet()
-                        }) {
-                            Icon(Icons.Outlined.Close, contentDescription = stringResource(R.string.history_close))
-                        }
+                        )
+                        ChunkoidTopBarActionButton(
+                            icon = Icons.Outlined.Close,
+                            contentDescription = stringResource(R.string.history_close),
+                            onClick = {
+                                selectionMode = false
+                                selectedIds = emptySet()
+                            }
+                        )
                     } else if (records.isNotEmpty()) {
-                        IconButton(onClick = { selectionMode = true }) {
-                            Icon(Icons.Outlined.Check, contentDescription = stringResource(R.string.history_select_mode))
-                        }
-                        IconButton(onClick = {
-                            historyManager.clearHistory()
-                            records = emptyList()
-                        }) {
-                            Icon(Icons.Outlined.Delete, contentDescription = stringResource(R.string.history_clear_desc))
-                        }
+                        ChunkoidTopBarActionButton(
+                            icon = Icons.Outlined.Check,
+                            contentDescription = stringResource(R.string.history_select_mode),
+                            onClick = { selectionMode = true }
+                        )
+                        ChunkoidTopBarActionButton(
+                            icon = Icons.Outlined.Delete,
+                            contentDescription = stringResource(R.string.history_clear_desc),
+                            onClick = {
+                                historyManager.clearHistory()
+                                records = emptyList()
+                            }
+                        )
                     }
-                },
+                }
             )
         }
     ) { innerPadding ->
-        if (records.isEmpty()) {
-            Box(modifier = Modifier.fillMaxSize().padding(innerPadding), contentAlignment = Alignment.Center) {
-                Text(stringResource(R.string.history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
-            }
-        } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize().padding(innerPadding),
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
+        ChunkoidResponsiveContainer(modifier = Modifier.padding(innerPadding)) { hPadding ->
+            if (records.isEmpty()) {
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    Text(stringResource(R.string.history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            } else {
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = hPadding, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
                 items(records, key = { it.id }) { record ->
                     HistoryItemCard(
                         record = record,
@@ -232,6 +231,7 @@ fun ConversionHistoryScreen(
                         }
                     )
                 }
+            }
             }
         }
     }

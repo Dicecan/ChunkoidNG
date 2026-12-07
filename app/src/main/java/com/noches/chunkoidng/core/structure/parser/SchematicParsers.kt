@@ -459,9 +459,6 @@ class LitematicaSchematicParser : SchematicParser {
     )
 }
 
-/**
- * 解析基岩版 .mcstructure 文件（Little-Endian NBT）
- */
 class McStructureParser : SchematicParser {
 
     override fun supports(format: SchematicFormat): Boolean =
@@ -514,8 +511,6 @@ class McStructureParser : SchematicParser {
         }
         if (palette.isEmpty()) palette.add(UniversalBlock.AIR)
 
-        // Bedrock .mcstructure 索引顺序为 X * (H * L) + Y * L + Z
-        // 转换为内部统一顺序 (Y * L + Z) * W + X
         val blocks = Array(totalBlocks) { UniversalBlock.AIR }
         var idx = 0
         for (x in 0 until width) {
@@ -605,7 +600,7 @@ object StructureParserFactory {
     }
 
     private fun detectFormat(bytes: ByteArray): SchematicFormat {
-        // 优先尝试 Big-Endian NBT (.litematic / .schem / .schematic)
+
         try {
             val root = NbtReadHelper.readBigEndianCompound(bytes)
             if (root.containsKey("Regions") && root.containsKey("MinecraftDataVersion")) {
@@ -623,10 +618,9 @@ object StructureParserFactory {
                 return SchematicFormat.LEGACY_SCHEMATIC
             }
         } catch (_: Exception) {
-            // Fall through to Little-Endian (.mcstructure) detection
+
         }
 
-        // 尝试 Little-Endian NBT (.mcstructure)
         try {
             val leRoot = NbtReadHelper.readLittleEndianCompound(bytes)
             if (leRoot.containsKey("structure") && leRoot.containsKey("size")) {
