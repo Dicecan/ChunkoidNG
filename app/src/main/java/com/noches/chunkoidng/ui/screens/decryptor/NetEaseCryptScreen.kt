@@ -74,6 +74,9 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.decryptor.CryptMode
+import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.ChunkoidTopBarActionButton
 import com.noches.chunkoidng.ui.components.SourcePickerCard
 import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 
@@ -98,6 +101,13 @@ fun NetEaseCryptScreen(
                 CryptMode.DECRYPT
             }
             viewModel.prepareFromLocal(sourcePath, mode)
+        }
+    }
+
+    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
+    LaunchedEffect(stagedFiles["netease_crypt"]?.requestId) {
+        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("netease_crypt")?.let { payload ->
+            viewModel.handleArchiveSelected(payload.uri)
         }
     }
 
@@ -139,32 +149,31 @@ fun NetEaseCryptScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        if (uiState.mode == CryptMode.DECRYPT) stringResource(R.string.decryptor_mode_decrypt) else stringResource(R.string.decryptor_mode_encrypt),
-                        fontWeight = FontWeight.Bold
-                    )
+            ChunkoidSubPageTopBar(
+                title = if (uiState.mode == CryptMode.DECRYPT) {
+                    stringResource(R.string.decryptor_mode_decrypt)
+                } else {
+                    stringResource(R.string.decryptor_mode_encrypt)
                 },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                    }
-                },
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = onNavigateToHistory) {
-                        Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.nav_history))
-                    }
+                    ChunkoidTopBarActionButton(
+                        icon = Icons.Outlined.History,
+                        contentDescription = stringResource(R.string.nav_history),
+                        onClick = onNavigateToHistory
+                    )
                     if (uiState.stage == CryptUiStage.COMPLETED || uiState.stage == CryptUiStage.ERROR) {
-                        IconButton(onClick = { viewModel.resetState() }) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.source_picker_reselect))
-                        }
+                        ChunkoidTopBarActionButton(
+                            icon = Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.source_picker_reselect),
+                            onClick = { viewModel.resetState() }
+                        )
                     }
-                },
+                }
             )
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        ChunkoidResponsiveContainer(modifier = Modifier.padding(innerPadding)) { _ ->
             AnimatedContent(
                 targetState = uiState.stage,
                 label = "CryptStageAnimation"

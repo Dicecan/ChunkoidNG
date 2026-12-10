@@ -87,6 +87,9 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.conversion.PruningProfile
 import com.noches.chunkoidng.core.world.WorldInfo
+import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.ChunkoidTopBarActionButton
 import com.noches.chunkoidng.ui.components.SourcePickerCard
 import com.noches.chunkoidng.ui.theme.ChipBadgeShape
 import com.noches.chunkoidng.ui.theme.ExpressiveShapes
@@ -100,6 +103,13 @@ fun DimensionPrunerScreen(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
+
+    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
+    LaunchedEffect(stagedFiles["dimension_pruner"]?.requestId) {
+        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("dimension_pruner")?.let { payload ->
+            viewModel.handleArchiveSelected(payload.uri)
+        }
+    }
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -130,29 +140,27 @@ fun DimensionPrunerScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Text(stringResource(R.string.pruner_screen_title), fontWeight = FontWeight.Bold)
-                },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, contentDescription = stringResource(R.string.common_back))
-                    }
-                },
+            ChunkoidSubPageTopBar(
+                title = stringResource(R.string.pruner_screen_title),
+                onNavigateBack = onNavigateBack,
                 actions = {
-                    IconButton(onClick = onNavigateToHistory) {
-                        Icon(Icons.Outlined.History, contentDescription = stringResource(R.string.nav_history))
-                    }
+                    ChunkoidTopBarActionButton(
+                        icon = Icons.Outlined.History,
+                        contentDescription = stringResource(R.string.nav_history),
+                        onClick = onNavigateToHistory
+                    )
                     if (uiState.stage == PrunerStage.CONFIGURE || uiState.stage == PrunerStage.COMPLETED || uiState.stage == PrunerStage.ERROR) {
-                        IconButton(onClick = { viewModel.reset() }) {
-                            Icon(Icons.Outlined.Refresh, contentDescription = stringResource(R.string.source_picker_reselect))
-                        }
+                        ChunkoidTopBarActionButton(
+                            icon = Icons.Outlined.Refresh,
+                            contentDescription = stringResource(R.string.source_picker_reselect),
+                            onClick = { viewModel.reset() }
+                        )
                     }
-                },
+                }
             )
         }
     ) { innerPadding ->
-        Box(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+        ChunkoidResponsiveContainer(modifier = Modifier.padding(innerPadding)) { _ ->
             AnimatedContent(
                 targetState = uiState.stage,
                 label = "PrunerStageAnimation"

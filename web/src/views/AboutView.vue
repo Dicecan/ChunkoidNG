@@ -18,11 +18,13 @@ const roles = computed(() => ({
 }))
 
 const deps = [
-  { name: 'The Hive - Chunker', desc: { 'zh-CN': '核心转换引擎', en: 'Core conversion engine', ja: '中核となる変換エンジン' }, license: 'MIT', url: 'https://github.com/HiveGamesOSS/Chunker' },
+  { name: 'The Hive - Chunker 1.21.0', desc: { 'zh-CN': '核心世界转换引擎与最新方块映射基准', en: 'Core world conversion engine & latest block mappings', ja: '中核となるワールド変換エンジンと最新ブロックマッピング基準' }, license: 'MIT', url: 'https://github.com/HiveGamesOSS/Chunker' },
+  { name: 'EncoreTeam - EncoreS2M (schem2mcworld)', desc: { 'zh-CN': '投影解析、无上限 3D 预览与基岩结构转换内核', en: 'Schematic parsing, unlimited 3D preview & Bedrock structure engine', ja: '回路図解析・無制限 3D プレビュー・統合版構造変換エンジン' }, license: 'GPL-3.0 / MIT', url: 'https://github.com/Dicecan/ChunkoidNG' },
   { name: 'HTMonkeyG - XOR-MC-Archive-Decrypt', desc: { 'zh-CN': '网易存档异或解密算法参考', en: 'Reference for NetEase XOR decryption', ja: 'NetEase セーブの XOR 復号アルゴリズムの参考' }, license: 'GPL-3.0', url: 'https://github.com/HTMonkeyG/XOR-MC-Archive-Decrypt' },
   { name: 'PowerNukkit - NBT-Manipulator', desc: { 'zh-CN': 'NBT 读写库', en: 'NBT read/write library', ja: 'NBT 読み書きライブラリ' }, license: 'MIT', url: 'https://github.com/PowerNukkit/NBT-Manipulator' },
   { name: 'iq80 - leveldb', desc: { 'zh-CN': '纯 Java LevelDB 实现', en: 'Pure-Java LevelDB implementation', ja: '純 Java の LevelDB 実装' }, license: 'Apache-2.0', url: 'https://github.com/dain/leveldb' },
   { name: 'HiveGamesOSS - leveldb-mcpe-java', desc: { 'zh-CN': '基岩版 LevelDB 支持', en: 'Bedrock LevelDB support', ja: '統合版 LevelDB のサポート' }, license: 'Apache-2.0 / BSD', url: 'https://github.com/HiveGamesOSS/leveldb-mcpe-java' },
+  { name: 'Google - Guava', desc: { 'zh-CN': '核心集合工具与 LevelDB 运行时依赖', en: 'Core Java collections & LevelDB runtime utilities', ja: 'Java コレクション基盤・LevelDB ランタイム依存' }, license: 'Apache-2.0', url: 'https://github.com/google/guava' },
   { name: 'Dicecan - NetEaseDecryptorSDK', desc: { 'zh-CN': '网易解密 SDK', en: 'NetEase decryption SDK', ja: 'NetEase 復号 SDK' }, license: 'GPL-3.0', url: 'https://github.com/Dicecan/NetEaseDecryptorSDK' }
 ]
 

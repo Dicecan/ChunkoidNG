@@ -1,7 +1,5 @@
 package com.noches.chunkoidng.ui.screens.about
 
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +44,23 @@ import com.noches.chunkoidng.R
 import com.noches.chunkoidng.ui.components.AppLogo
 import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 
+/** 关于页所有对外链接，集中维护，避免同一地址在多处漂移。 */
+private object AboutLinks {
+    const val CHUNKER = "https://github.com/HiveGamesOSS/Chunker"
+    const val OPENJDK = "https://openjdk.org/projects/jdk/"
+    const val NETEASE_DECRYPTOR = "https://github.com/Dicecan/NetEaseDecryptorSDK"
+    const val XOR_ARCHIVE_DECRYPT = "https://github.com/HTMonkeyG/XOR-MC-Archive-Decrypt"
+    const val NBT_MANIPULATOR = "https://github.com/PowerNukkit/NBT-Manipulator"
+    const val LEVELDB_MCPE = "https://github.com/HiveGamesOSS/leveldb-mcpe-java"
+    const val ENCORE_S2M = "https://github.com/Dicecan/schem2mcworld"
+    const val GUAVA = "https://github.com/google/guava"
+    const val JETPACK_COMPOSE = "https://developer.android.google.cn/develop/ui/compose/first"
+    const val FRENETIC_WIND = "https://github.com/FreneticWind60"
+    const val GITHUB_REPO = "https://github.com/Dicecan/ChunkoidNG"
+    const val WEBSITE = "https://chunkoid.top/"
+    const val DICECAN_PROFILE = "https://github.com/Dicecan"
+}
+
 @Composable
 fun AboutScreen(
     modifier: Modifier = Modifier
@@ -55,10 +70,9 @@ fun AboutScreen(
     val metrics = com.noches.chunkoidng.ui.theme.rememberAdaptiveMetrics()
 
     fun openUrl(url: String) {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            context.startActivity(intent)
-        } catch (_: Exception) {}
+        // 统一走 ExternalLinks：LocalContext 是配置包装过的 Context 而非 Activity，
+        // 必须带 FLAG_ACTIVITY_NEW_TASK，否则点击无响应（详见 ExternalLinks 注释）。
+        com.noches.chunkoidng.core.util.ExternalLinks.open(context, url)
     }
 
     Box(
@@ -187,7 +201,12 @@ fun AboutScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    CreditRow(role = stringResource(R.string.about_team_org), name = "DICECAN (EncoreTeam)")
+                    CreditRow(
+                        role = stringResource(R.string.about_team_org),
+                        name = "DICECAN (EncoreTeam)",
+                        url = AboutLinks.DICECAN_PROFILE,
+                        onOpenUrl = { openUrl(it) }
+                    )
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     CreditRow(role = stringResource(R.string.about_team_contributors), name = "Ryan Steven、Dozener")
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -223,36 +242,44 @@ fun AboutScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    DependencyRow("chunker-cli", "The Hive", "MIT License", stringResource(R.string.about_dep_chunker_desc)) {
-                        openUrl("https://github.com/HiveGamesOSS/Chunker")
+                    DependencyRow("chunker-cli 1.21.0", "The Hive", "MIT License", stringResource(R.string.about_dep_chunker_desc)) {
+                        openUrl(AboutLinks.CHUNKER)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("OpenJDK 17", "Adoptium / OpenJDK", "GPLv2 + CE", stringResource(R.string.about_dep_openjdk_desc)) {
-                        openUrl("https://openjdk.org")
+                        openUrl(AboutLinks.OPENJDK)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("NetEaseDecryptorSDK", "Dicecan", "GPLv3", stringResource(R.string.about_dep_netease_desc)) {
-                        openUrl("https://github.com/Dicecan/NetEaseDecryptorSDK")
+                        openUrl(AboutLinks.NETEASE_DECRYPTOR)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("XOR-MC-Archive-Decrypt", "HTMonkeyG", "GPLv3", stringResource(R.string.about_dep_xor_desc)) {
-                        openUrl("https://github.com/HTMonkeyG/XOR-MC-Archive-Decrypt")
+                        openUrl(AboutLinks.XOR_ARCHIVE_DECRYPT)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("NBT-Manipulator", "PowerNukkit", "MIT License", stringResource(R.string.about_dep_nbt_desc)) {
-                        openUrl("https://github.com/PowerNukkit/NBT-Manipulator")
+                        openUrl(AboutLinks.NBT_MANIPULATOR)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("leveldb-mcpe-java", "HiveGamesOSS", "Apache 2.0", stringResource(R.string.about_dep_leveldb_desc)) {
-                        openUrl("https://github.com/HiveGamesOSS/leveldb-mcpe-java")
+                        openUrl(AboutLinks.LEVELDB_MCPE)
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    DependencyRow("EncoreS2M / schem2mcworld", "EncoreTeam", "GPLv3 / MIT", stringResource(R.string.about_dep_encores2m_desc)) {
+                        openUrl(AboutLinks.ENCORE_S2M)
+                    }
+                    HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
+                    DependencyRow("Google Guava", "Google", "Apache 2.0", stringResource(R.string.about_dep_guava_desc)) {
+                        openUrl(AboutLinks.GUAVA)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("Jetpack Compose", "Google / AOSP", "Apache 2.0", stringResource(R.string.about_dep_compose_desc)) {
-                        openUrl("https://developer.android.com/jetpack/compose")
+                        openUrl(AboutLinks.JETPACK_COMPOSE)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
                     DependencyRow("FreneticWind60", "GitHub", "Special Thanks", stringResource(R.string.about_dep_frenetic_desc)) {
-                        openUrl("https://github.com/FreneticWind60/")
+                        openUrl(AboutLinks.FRENETIC_WIND)
                     }
                 }
             }
@@ -264,7 +291,7 @@ fun AboutScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 OutlinedButton(
-                    onClick = { openUrl("https://github.com/Dicecan/ChunkoidNG") },
+                    onClick = { openUrl(AboutLinks.GITHUB_REPO) },
                     modifier = Modifier.weight(1f),
                     shape = ExpressiveShapes.medium
                 ) {
@@ -278,7 +305,7 @@ fun AboutScreen(
                 }
 
                 OutlinedButton(
-                    onClick = { openUrl("https://chunkoid.top") },
+                    onClick = { openUrl(AboutLinks.WEBSITE) },
                     modifier = Modifier.weight(1f),
                     shape = ExpressiveShapes.medium
                 ) {
@@ -297,9 +324,22 @@ fun AboutScreen(
 }
 
 @Composable
-private fun CreditRow(role: String, name: String) {
+private fun CreditRow(
+    role: String,
+    name: String,
+    url: String? = null,
+    onOpenUrl: (String) -> Unit = {}
+) {
     Row(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .then(
+                if (url != null) Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable { onOpenUrl(url) }
+                else Modifier
+            )
+            .padding(vertical = 2.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.Top
     ) {
@@ -317,6 +357,15 @@ private fun CreditRow(role: String, name: String) {
             textAlign = androidx.compose.ui.text.style.TextAlign.End,
             modifier = Modifier.weight(1f, fill = false)
         )
+        if (url != null) {
+            Spacer(modifier = Modifier.width(6.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Outlined.OpenInNew,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(14.dp)
+            )
+        }
     }
 }
 

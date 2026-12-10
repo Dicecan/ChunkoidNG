@@ -1,7 +1,7 @@
 export default {
   "meta": {
     "siteName": "Chunkoid NG",
-    "version": "Beta 0.9",
+    "version": "Beta 0.10.0",
     "homeTitle": "ホーム",
     "featuresTitle": "機能",
     "featureDetailTitle": "機能詳細",

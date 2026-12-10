@@ -98,4 +98,9 @@ object FeatureColors {
     val MidiConverterContainerLight = Color(0xFFFEF3C7)
     val MidiConverterDark = Color(0xFFFBBF24)
     val MidiConverterContainerDark = Color(0xFF78350F)
+
+    val StructureManagerLight = Color(0xFF0D9488)
+    val StructureManagerContainerLight = Color(0xFFCCFBF1)
+    val StructureManagerDark = Color(0xFF2DD4BF)
+    val StructureManagerContainerDark = Color(0xFF134E4A)
 }

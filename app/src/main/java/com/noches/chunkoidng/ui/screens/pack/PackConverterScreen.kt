@@ -25,6 +25,14 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noches.chunkoidng.R
+import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
+import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
+import com.noches.chunkoidng.ui.components.Md3eCardHeader
+import com.noches.chunkoidng.ui.components.Md3eSectionCard
+import com.noches.chunkoidng.ui.components.Md3eSegmentOption
+import com.noches.chunkoidng.ui.components.Md3eSegmentedSwitch
+import com.noches.chunkoidng.ui.components.Md3eStatusBadge
+import com.noches.chunkoidng.ui.theme.PillShape
 import com.noches.chunkoidng.core.pack.BedrockEngineVersion
 import com.noches.chunkoidng.core.pack.PackPlatform
 
@@ -37,6 +45,13 @@ fun PackConverterScreen(
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
     val scrollState = rememberScrollState()
+
+    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
+    LaunchedEffect(stagedFiles["pack_converter"]?.requestId) {
+        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("pack_converter")?.let { payload ->
+            viewModel.onPackSelected(payload.uri, payload.displayName, payload.sizeBytes)
+        }
+    }
 
     val filePickerLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -72,134 +87,75 @@ fun PackConverterScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = { Text(stringResource(R.string.pack_conv_title)) },
-                navigationIcon = {
-                    IconButton(onClick = onNavigateBack) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                            contentDescription = stringResource(R.string.common_back)
-                        )
-                    }
-                }
+            ChunkoidSubPageTopBar(
+                title = stringResource(R.string.pack_conv_title),
+                onNavigateBack = onNavigateBack
             )
         }
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .verticalScroll(scrollState)
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            ElevatedCard(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.extraLarge
+        ChunkoidResponsiveContainer(modifier = Modifier.padding(innerPadding)) { hPadding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = hPadding, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        FilledTonalIconButton(onClick = { filePickerLauncher.launch(arrayOf("*/*")) }) {
-                            Icon(Icons.Outlined.FolderZip, contentDescription = null)
+                Md3eSectionCard(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Md3eCardHeader(
+                        title = if (uiState.selectedPackName.isNotBlank()) uiState.selectedPackName else stringResource(R.string.pack_conv_select_file),
+                        subtitle = if (uiState.selectedPackSizeBytes > 0) {
+                            val sizeMb = uiState.selectedPackSizeBytes.toDouble() / (1024.0 * 1024.0)
+                            "%.2f MB".format(sizeMb)
+                        } else {
+                            stringResource(R.string.pack_conv_select_file_desc)
+                        },
+                        icon = Icons.Outlined.FolderZip,
+                        trailing = {
+                            FilledTonalButton(
+                                onClick = { filePickerLauncher.launch(arrayOf("*/*")) },
+                                shape = PillShape
+                            ) {
+                                Text(stringResource(R.string.common_select), maxLines = 1)
+                            }
                         }
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = if (uiState.selectedPackName.isNotBlank()) uiState.selectedPackName else stringResource(R.string.pack_conv_select_file),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                            Text(
-                                text = if (uiState.selectedPackSizeBytes > 0) {
-                                    val sizeMb = uiState.selectedPackSizeBytes.toDouble() / (1024.0 * 1024.0)
-                                    "%.2f MB".format(sizeMb)
-                                } else {
-                                    stringResource(R.string.pack_conv_select_file_desc)
-                                },
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        Button(onClick = { filePickerLauncher.launch(arrayOf("*/*")) }) {
-                            Text(stringResource(R.string.common_select))
-                        }
-                    }
-
-                    if (uiState.detectedPlatform != null) {
-                        Surface(
-                            shape = MaterialTheme.shapes.small,
-                            color = MaterialTheme.colorScheme.secondaryContainer
-                        ) {
-                            Text(
-                                text = stringResource(
-                                    R.string.pack_conv_detected_platform,
-                                    uiState.detectedPlatform?.name ?: "Unknown"
-                                ),
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSecondaryContainer
-                            )
-                        }
-                    }
-                }
-            }
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.version_picker_title),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
                     )
 
-                    FlowRow(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
-                        FilterChip(
-                            selected = uiState.sourcePlatform == PackPlatform.JAVA && uiState.targetPlatform == PackPlatform.BEDROCK,
-                            onClick = {
-                                viewModel.setDirection(PackPlatform.JAVA, PackPlatform.BEDROCK)
-                            },
-                            label = { Text(stringResource(R.string.pack_conv_direction_java_to_bedrock)) },
-                            leadingIcon = if (uiState.sourcePlatform == PackPlatform.JAVA) {
-                                { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                            } else null
-                        )
-                        FilterChip(
-                            selected = uiState.sourcePlatform == PackPlatform.BEDROCK && uiState.targetPlatform == PackPlatform.JAVA,
-                            onClick = {
-                                viewModel.setDirection(PackPlatform.BEDROCK, PackPlatform.JAVA)
-                            },
-                            label = { Text(stringResource(R.string.pack_conv_direction_bedrock_to_java)) },
-                            leadingIcon = if (uiState.sourcePlatform == PackPlatform.BEDROCK) {
-                                { Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp)) }
-                            } else null
+                    if (uiState.detectedPlatform != null) {
+                        Md3eStatusBadge(
+                            text = stringResource(
+                                R.string.pack_conv_detected_platform,
+                                uiState.detectedPlatform?.name ?: "Unknown"
+                            )
                         )
                     }
+                }
+
+                Md3eSectionCard {
+                    Md3eCardHeader(
+                        title = stringResource(R.string.version_picker_title),
+                        icon = Icons.Outlined.SwapHoriz
+                    )
+
+                    Md3eSegmentedSwitch(
+                        options = listOf(
+                            Md3eSegmentOption(PackPlatform.BEDROCK, stringResource(R.string.pack_conv_direction_java_to_bedrock)),
+                            Md3eSegmentOption(PackPlatform.JAVA, stringResource(R.string.pack_conv_direction_bedrock_to_java))
+                        ),
+                        selectedValue = uiState.targetPlatform,
+                        onSelect = { target ->
+                            if (target == PackPlatform.BEDROCK) {
+                                viewModel.setDirection(PackPlatform.JAVA, PackPlatform.BEDROCK)
+                            } else {
+                                viewModel.setDirection(PackPlatform.BEDROCK, PackPlatform.JAVA)
+                            }
+                        }
+                    )
 
                     if (uiState.targetPlatform == PackPlatform.BEDROCK) {
                         Text(
                             text = stringResource(R.string.pack_conv_target_version),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         FlowRow(
@@ -210,14 +166,15 @@ fun PackConverterScreen(
                                 FilterChip(
                                     selected = uiState.targetBedrockVersion == ver,
                                     onClick = { viewModel.setTargetBedrockVersion(ver) },
-                                    label = { Text("v${ver.toVersionString()}") }
+                                    label = { Text("v${ver.toVersionString()}") },
+                                    shape = PillShape
                                 )
                             }
                         }
                     } else {
                         Text(
                             text = stringResource(R.string.pack_conv_target_java_format),
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         FlowRow(
@@ -228,28 +185,18 @@ fun PackConverterScreen(
                                 FilterChip(
                                     selected = uiState.targetJavaFormat == fmt,
                                     onClick = { viewModel.setTargetJavaFormat(fmt) },
-                                    label = { Text("Format $fmt") }
+                                    label = { Text("Format $fmt") },
+                                    shape = PillShape
                                 )
                             }
                         }
                     }
                 }
-            }
 
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = MaterialTheme.shapes.large
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Text(
-                        text = stringResource(R.string.feature_res_badge),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold
+                Md3eSectionCard {
+                    Md3eCardHeader(
+                        title = stringResource(R.string.feature_res_badge),
+                        icon = Icons.Outlined.Tune
                     )
 
                     Row(
@@ -300,19 +247,9 @@ fun PackConverterScreen(
                         )
                     }
                 }
-            }
 
-            if (uiState.isConverting) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.medium
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
-                    ) {
+                if (uiState.isConverting) {
+                    Md3eSectionCard {
                         Text(
                             text = uiState.currentStepText.ifBlank { stringResource(R.string.pack_conv_converting) },
                             style = MaterialTheme.typography.bodyMedium,
@@ -328,7 +265,6 @@ fun PackConverterScreen(
                         }
                     }
                 }
-            }
 
             if (uiState.errorMessage != null) {
                 Surface(
@@ -352,58 +288,48 @@ fun PackConverterScreen(
             }
 
             if (uiState.convertedFile != null) {
-                ElevatedCard(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = MaterialTheme.shapes.large,
-                    colors = CardDefaults.elevatedCardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
+                Md3eSectionCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Column {
-                                Text(
-                                    text = stringResource(R.string.pack_conv_success),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                                Text(
-                                    text = stringResource(R.string.pack_conv_success_desc, uiState.filesConvertedCount),
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
-                                )
-                            }
+                        Icon(Icons.Default.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                        Column {
+                            Text(
+                                text = stringResource(R.string.pack_conv_success),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                            Text(
+                                text = stringResource(R.string.pack_conv_success_desc, uiState.filesConvertedCount),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
                         }
+                    }
 
-                        Button(
-                            onClick = {
-                                val ext = if (uiState.targetPlatform == PackPlatform.BEDROCK) "mcpack" else "zip"
-                                val safeName = uiState.selectedPackName
-                                    .substringBeforeLast('.', uiState.selectedPackName)
-                                    .replace(Regex("[^A-Za-z0-9._ -]"), "_")
-                                    .trim()
-                                    .trim('.')
-                                    .take(80)
-                                    .ifBlank { "pack" }
-                                val defaultName = "${safeName}_converted.$ext"
-                                saveFileLauncher.launch(defaultName)
-                            },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Icon(Icons.Outlined.Save, contentDescription = null)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.pack_conv_save_pack))
-                        }
+                    Button(
+                        onClick = {
+                            val ext = if (uiState.targetPlatform == PackPlatform.BEDROCK) "mcpack" else "zip"
+                            val safeName = uiState.selectedPackName
+                                .substringBeforeLast('.', uiState.selectedPackName)
+                                .replace(Regex("[^A-Za-z0-9._ -]"), "_")
+                                .trim()
+                                .trim('.')
+                                .take(80)
+                                .ifBlank { "pack" }
+                            val defaultName = "${safeName}_converted.$ext"
+                            saveFileLauncher.launch(defaultName)
+                        },
+                        modifier = Modifier.fillMaxWidth(),
+                        shape = PillShape
+                    ) {
+                        Icon(Icons.Outlined.Save, contentDescription = null)
+                        Spacer(Modifier.width(8.dp))
+                        Text(stringResource(R.string.pack_conv_save_pack))
                     }
                 }
             }
@@ -419,8 +345,8 @@ fun PackConverterScreen(
                 enabled = !uiState.isConverting && uiState.selectedPackUri != null,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
-                shape = MaterialTheme.shapes.medium
+                    .height(54.dp),
+                shape = PillShape
             ) {
                 Icon(Icons.Outlined.Transform, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
@@ -430,6 +356,8 @@ fun PackConverterScreen(
                     fontWeight = FontWeight.Bold
                 )
             }
+            Spacer(modifier = Modifier.height(16.dp))
+        }
         }
     }
 }

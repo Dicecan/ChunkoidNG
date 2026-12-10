@@ -45,7 +45,7 @@ object ChunkerUpdateManager {
     private const val PREFS_NAME = "chunker_engine_prefs"
     private const val KEY_INSTALLED_VERSION = "installed_chunker_version"
     private const val KEY_DYNAMIC_FORMATS = "dynamic_formats_json"
-    private const val DEFAULT_VERSION = "1.19.1"
+    private const val DEFAULT_VERSION = "1.21.0"
     private const val GITHUB_API_URL = "https://api.github.com/repos/HiveGamesOSS/Chunker/releases"
     private const val GITHUB_MIRROR_URL = "https://ghproxy.net/https://api.github.com/repos/HiveGamesOSS/Chunker/releases"
 

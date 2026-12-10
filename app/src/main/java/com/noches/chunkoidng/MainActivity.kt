@@ -36,7 +36,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+        // Only consume the launch intent on a cold start, so a configuration change
+        // does not re-route and re-stage the same external file.
+        handleIntent(if (savedInstanceState == null) intent else null)
         enableEdgeToEdge()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel()
@@ -95,10 +97,15 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER, false) == true) {
+        if (intent == null) return
+        if (intent.getBooleanExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER, false)) {
             intent.removeExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER)
             AppNavigationRequests.requestOpenConverter()
         }
+        // "Open with" / "Share" / custom deep links: hand the parsed launch to the nav host.
+        com.noches.chunkoidng.ui.navigation.ExternalIntentRouter
+            .parseIntent(this, intent)
+            ?.let { AppNavigationRequests.publishExternalLaunch(it) }
     }
 }
 
