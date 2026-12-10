@@ -25,6 +25,7 @@ import com.noches.chunkoidng.core.settings.AppPreferences
 import com.noches.chunkoidng.core.settings.LocaleHelper
 import com.noches.chunkoidng.service.ConversionForegroundService
 import com.noches.chunkoidng.ui.navigation.AppNavigationRequests
+import com.noches.chunkoidng.ui.navigation.ExternalIntentRouter
 import com.noches.chunkoidng.ui.navigation.MainAppScaffold
 import com.noches.chunkoidng.ui.screens.settings.SettingsViewModel
 import com.noches.chunkoidng.ui.theme.ChunkoidNGTheme
@@ -36,7 +37,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        handleIntent(intent)
+        // 旋转重建时不要重复投递同一个 Intent，否则会重复路由/重复暂存文件。
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+        }
         enableEdgeToEdge()
         setContent {
             val settingsViewModel: SettingsViewModel = viewModel()
@@ -95,9 +99,14 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun handleIntent(intent: Intent?) {
-        if (intent?.getBooleanExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER, false) == true) {
+        if (intent == null) return
+        if (intent.getBooleanExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER, false)) {
             intent.removeExtra(ConversionForegroundService.EXTRA_OPEN_CONVERTER)
             AppNavigationRequests.requestOpenConverter()
+        }
+        // 分享 / “用其他应用打开” / chunkoidng:// 等外部入口，解析后交给导航层路由。
+        ExternalIntentRouter.parseIntent(this, intent)?.let {
+            AppNavigationRequests.publishExternalLaunch(it)
         }
     }
 }

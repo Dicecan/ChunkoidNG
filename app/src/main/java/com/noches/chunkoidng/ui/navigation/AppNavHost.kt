@@ -1,8 +1,8 @@
 package com.noches.chunkoidng.ui.navigation
 
-import android.content.Intent
 import android.net.Uri
 import com.noches.chunkoidng.R
+import com.noches.chunkoidng.core.util.ExternalLinks
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -163,10 +163,7 @@ fun MainAppScaffold(
                     currentScreen = currentScreen,
                     scrollBehavior = scrollBehavior,
                     onOpenWiki = {
-                        try {
-                            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://chunkoid.top/docs/index.html"))
-                            context.startActivity(intent)
-                        } catch (_: Exception) {}
+                        ExternalLinks.open(context, "https://chunkoid.top/")
                     },
                     onOpenTerminal = {
                         navController.navigate("console")
