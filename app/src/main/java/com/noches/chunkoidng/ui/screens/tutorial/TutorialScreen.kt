@@ -1,7 +1,5 @@
 package com.noches.chunkoidng.ui.screens.tutorial
 
-import android.content.Intent
-import android.net.Uri
 import androidx.annotation.StringRes
 import androidx.compose.ui.res.stringResource
 import com.noches.chunkoidng.R
@@ -99,10 +97,8 @@ fun TutorialScreen(
     val context = LocalContext.current
 
     fun openUrl(url: String) {
-        try {
-            val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-            context.startActivity(intent)
-        } catch (_: Exception) {}
+        // LocalContext 是配置包装过的 Context，必须带 NEW_TASK，统一由 ExternalLinks 处理。
+        com.noches.chunkoidng.core.util.ExternalLinks.open(context, url)
     }
 
     val metrics = rememberAdaptiveMetrics()
@@ -126,7 +122,7 @@ fun TutorialScreen(
 
         item {
             WikiPortalCard(
-                onOpenMainWiki = { openUrl("https://chunkoid.top/docs/index.html") }
+                onOpenMainWiki = { openUrl("https://chunkoid.top/#/docs") }
             )
         }
 
