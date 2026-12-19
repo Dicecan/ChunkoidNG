@@ -62,6 +62,35 @@ class SecurityAndExportIntegrityTest {
     }
 
     @Test
+    fun archiveManagerFlattenPicksShallowestRootAndRemovesWrapperJunk() {
+        val tempRoot = Files.createTempDirectory("chunkoid_nested_root_test").toFile()
+        try {
+            val destDir = File(tempRoot, "input").apply { mkdirs() }
+            // macOS junk and deeper backup level.dat must be ignored in favor of shallowest real root
+            val macJunkDir = File(destDir, "__MACOSX/Outer/RealWorld").apply { mkdirs() }
+            File(macJunkDir, "level.dat").writeText("mac-junk")
+
+            val realWorldDir = File(destDir, "Outer/RealWorld").apply { mkdirs() }
+            File(realWorldDir, "level.dat").writeText("real-level")
+            File(realWorldDir, "region/r.0.0.mca").apply {
+                parentFile?.mkdirs()
+                writeText("mca-data")
+            }
+            val deepBackupDir = File(realWorldDir, "backup").apply { mkdirs() }
+            File(deepBackupDir, "level.dat").writeText("backup-level")
+            File(destDir, "Outer/readme.txt").writeText("wrapper-junk")
+
+            assertTrue(ArchiveManager.flattenWorldDirectory(destDir))
+            assertEquals("real-level", File(destDir, "level.dat").readText())
+            assertTrue(File(destDir, "region/r.0.0.mca").isFile)
+            assertTrue("Wrapper Outer dir must be cleaned up", !File(destDir, "Outer").exists())
+            assertTrue("__MACOSX junk dir must be cleaned up", !File(destDir, "__MACOSX").exists())
+        } finally {
+            tempRoot.deleteRecursively()
+        }
+    }
+
+    @Test
     fun safeFileIoWriteAtomicallyPreservesOriginalOnFailure() {
         val tempDir = Files.createTempDirectory("chunkoid_safeio_test").toFile()
         try {

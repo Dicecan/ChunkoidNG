@@ -466,6 +466,7 @@
     <string name="crypt_status_mode_completed">%1$s 完成！</string>
     <string name="crypt_log_success_detail">[SUCCESS] 任务完成，耗时 %1$.2f 秒，共处理 %2$d 个数据库文件</string>
     <string name="crypt_log_magic_verified">[VERIFY] LevelDB SSTable 魔数校验通过 (0x57FB808B247547DB)，数据结构完整可用！</string>
+    <string name="crypt_log_speed_fixed">[FIX] 已自动修复 %1$d 个玩家的异常移速（minecraft:movement Base/Current → 0.1）</string>
     <string name="crypt_error_dir_not_exist">输入目录不存在或不是有效文件夹: %1$s</string>
     <string name="engine_error_input_not_exist">输入目录不存在: %1$s</string>
     <string name="engine_error_prep_cli">无法准备核心转换库 cli.jar</string>

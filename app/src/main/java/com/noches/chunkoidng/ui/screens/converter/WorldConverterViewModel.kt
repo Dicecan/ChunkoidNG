@@ -336,6 +336,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 stagedDir.mkdirs()
                 sourceDir.copyRecursively(stagedDir, overwrite = true)
             }
+            ArchiveManager.flattenWorldDirectory(stagedDir)
             val world = WorldMetadataReader.inspectWorld(stagedDir)
             val defaultTarget = resolveSmartTargetFormat(world)
             withContext(Dispatchers.Main) {

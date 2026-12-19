@@ -99,10 +99,9 @@ class ArchiveManager(private val context: Context) {
             }
 
             onProgress(80, l10n.getString(R.string.archive_staging_searching_structure))
-            val levelDat = findFileRecursive(destDir, "level.dat")
+            val actualWorldDir = findShallowestWorldRoot(destDir)
                 ?: return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_no_level_dat)))
 
-            val actualWorldDir = levelDat.parentFile ?: destDir
             if (actualWorldDir.canonicalPath != destDir.canonicalPath) {
                 onProgress(85, l10n.getString(R.string.archive_staging_organizing))
                 moveDirectoryContents(actualWorldDir, destDir)
@@ -156,10 +155,9 @@ class ArchiveManager(private val context: Context) {
             }
 
             onProgress(90, l10n.getString(R.string.archive_staging_verifying))
-            val levelDat = findFileRecursive(destDir, "level.dat")
+            val actualWorldDir = findShallowestWorldRoot(destDir)
                 ?: return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_no_level_dat_dir)))
 
-            val actualWorldDir = levelDat.parentFile ?: destDir
             if (actualWorldDir.canonicalPath != destDir.canonicalPath) {
                 onProgress(93, l10n.getString(R.string.archive_staging_organizing))
                 moveDirectoryContents(actualWorldDir, destDir)
@@ -229,24 +227,62 @@ class ArchiveManager(private val context: Context) {
         return CopyStats(totalCopied, failures)
     }
 
-    private fun findFileRecursive(dir: File, targetName: String): File? {
-        val files = dir.listFiles() ?: return null
-        for (file in files) {
-            if (file.isDirectory) {
-                val found = findFileRecursive(file, targetName)
-                if (found != null) return found
-            } else if (file.name.equals(targetName, ignoreCase = true)) {
-                return file
-            }
-        }
-        return null
-    }
-
     private fun moveDirectoryContents(sourceDir: File, destDir: File) {
         moveDirectoryContentsSafely(sourceDir, destDir)
     }
 
     companion object {
+        private val IGNORED_WRAPPER_DIRS = setOf("__MACOSX", ".git", ".Spotlight-V100", ".Trashes")
+
+        /**
+         * Breadth-first search for the shallowest `level.dat` directory so nested backup/datapack
+         * copies never shadow the true world root. Prefers directories containing `db` or `region`.
+         */
+        fun findShallowestWorldRoot(dir: File): File? {
+            if (!dir.isDirectory) return null
+            val queue = ArrayDeque<File>()
+            queue.add(dir)
+
+            while (queue.isNotEmpty()) {
+                val levelSize = queue.size
+                val candidates = mutableListOf<File>()
+                repeat(levelSize) {
+                    val current = queue.removeFirst()
+                    val children = current.listFiles() ?: return@repeat
+                    var hasLevelDat = false
+                    for (child in children) {
+                        if (child.isFile && child.name.equals("level.dat", ignoreCase = true)) {
+                            hasLevelDat = true
+                        } else if (child.isDirectory &&
+                            !java.nio.file.Files.isSymbolicLink(child.toPath()) &&
+                            child.name !in IGNORED_WRAPPER_DIRS &&
+                            !child.name.startsWith(".stage_flatten_")
+                        ) {
+                            queue.add(child)
+                        }
+                    }
+                    if (hasLevelDat) {
+                        candidates.add(current)
+                    }
+                }
+                if (candidates.isNotEmpty()) {
+                    return candidates.firstOrNull { cand ->
+                        File(cand, "db").isDirectory || File(cand, "region").isDirectory
+                    } ?: candidates.first()
+                }
+            }
+            return null
+        }
+
+        fun flattenWorldDirectory(dir: File): Boolean {
+            val worldRoot = findShallowestWorldRoot(dir) ?: return false
+            if (worldRoot.canonicalPath != dir.canonicalPath) {
+                moveDirectoryContentsSafely(worldRoot, dir)
+                return true
+            }
+            return false
+        }
+
         internal fun moveDirectoryContentsSafely(sourceDir: File, destDir: File) {
             val canonicalSource = sourceDir.canonicalFile
             val canonicalDest = destDir.canonicalFile
@@ -264,6 +300,15 @@ class ArchiveManager(private val context: Context) {
                     moveOrCopy(file, stagedTarget)
                 }
 
+                // Clear any remaining wrapper folders / macOS metadata inside canonicalDest
+                // so Chunker and export packers see only the flattened world root.
+                val leftoverEntries = canonicalDest.listFiles() ?: emptyArray()
+                for (leftover in leftoverEntries) {
+                    if (leftover.canonicalFile != stagingDir.canonicalFile) {
+                        leftover.deleteRecursively()
+                    }
+                }
+
                 val stagedFiles = stagingDir.listFiles() ?: emptyArray()
                 for (file in stagedFiles) {
                     val target = File(canonicalDest, file.name)
@@ -272,7 +317,6 @@ class ArchiveManager(private val context: Context) {
                     }
                     moveOrCopy(file, target)
                 }
-                deleteEmptyDirs(canonicalSource)
             } finally {
                 if (stagingDir.exists()) {
                     stagingDir.deleteRecursively()
@@ -290,18 +334,6 @@ class ArchiveManager(private val context: Context) {
             } else {
                 source.copyTo(target, overwrite = true)
                 source.delete()
-            }
-        }
-
-        private fun deleteEmptyDirs(dir: File) {
-            val files = dir.listFiles() ?: return
-            for (file in files) {
-                if (file.isDirectory) {
-                    deleteEmptyDirs(file)
-                }
-            }
-            if (dir.listFiles()?.isEmpty() == true) {
-                dir.delete()
             }
         }
     }
@@ -324,6 +356,11 @@ class ArchiveManager(private val context: Context) {
             if (!sourceDir.exists() || sourceDir.listFiles()?.isEmpty() == true) {
                 return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_output_empty)))
             }
+            val effectiveSourceDir = if (File(sourceDir, "level.dat").isFile) {
+                sourceDir
+            } else {
+                findShallowestWorldRoot(sourceDir) ?: sourceDir
+            }
 
             val treeDoc = DocumentFile.fromTreeUri(context, targetTreeUri)
                 ?: return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_access_dir)))
@@ -339,7 +376,7 @@ class ArchiveManager(private val context: Context) {
                 try {
                     val streamSuccess = SafeFileIO.openTruncatingOutputStream(context.contentResolver, docFile.uri)?.use { out ->
                         ZipOutputStream(BufferedOutputStream(out, 64 * 1024)).use { zos ->
-                            zipDirectory(sourceDir, sourceDir, zos)
+                            zipDirectory(effectiveSourceDir, effectiveSourceDir, zos)
                         }
                         true
                     } ?: false
@@ -357,7 +394,7 @@ class ArchiveManager(private val context: Context) {
                 val destDirDoc = treeDoc.createDirectory(safeName)
                     ?: return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_create_folder)))
 
-                val failures = copyDirToDocumentFile(sourceDir, destDirDoc)
+                val failures = copyDirToDocumentFile(effectiveSourceDir, destDirDoc)
                 if (failures.isNotEmpty()) {
                     destDirDoc.delete()
                     return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_export_files, failures.take(3).joinToString())))
@@ -400,6 +437,8 @@ class ArchiveManager(private val context: Context) {
         val files = currentDir.listFiles() ?: return
         val buffer = ByteArray(64 * 1024)
         for (file in files) {
+            if (java.nio.file.Files.isSymbolicLink(file.toPath())) continue
+            if (file.name.startsWith(".stage_flatten_")) continue
             if (file.isDirectory) {
                 val relPath = file.relativeTo(rootDir).path.replace('\\', '/') + "/"
                 zos.putNextEntry(ZipEntry(relPath))

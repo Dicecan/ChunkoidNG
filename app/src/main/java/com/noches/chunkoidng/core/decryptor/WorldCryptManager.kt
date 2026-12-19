@@ -157,6 +157,13 @@ class WorldCryptManager(private val context: Context) {
             emit(CryptEvent.Failure(context.getString(R.string.crypt_error_verify_failed)))
             return@flow
         }
+
+        if (mode == CryptMode.DECRYPT && ldbVerified) {
+            val speedFixResult = runCatching { NetEasePlayerSpeedFixer.fixWorldDb(targetDbDir) }.getOrNull()
+            if (speedFixResult != null && speedFixResult.fixedPlayers > 0) {
+                emit(CryptEvent.LogOutput(context.getString(R.string.crypt_log_speed_fixed, speedFixResult.fixedPlayers)))
+            }
+        }
         val duration = System.currentTimeMillis() - startTime
         val targetDir = workspaceCryptDir
         targetDir.parentFile?.mkdirs()

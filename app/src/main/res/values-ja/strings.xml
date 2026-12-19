@@ -466,6 +466,7 @@
     <string name="crypt_status_mode_completed">%1$s 完了！</string>
     <string name="crypt_log_success_detail">[SUCCESS] %1$.2f 秒でタスク完了、計 %2$d 個のDBファイルを処理</string>
     <string name="crypt_log_magic_verified">[VERIFY] LevelDB SSTable マジックナンバー検証成功 (0x57FB808B247547DB)、データ構造正常！</string>
+    <string name="crypt_log_speed_fixed">[FIX] %1$d 人のプレイヤーの移動速度異常を自動修正しました（minecraft:movement Base/Current → 0.1）</string>
     <string name="crypt_error_dir_not_exist">入力ディレクトリが存在しないか無効です: %1$s</string>
     <string name="engine_error_input_not_exist">入力ディレクトリが存在しません: %1$s</string>
     <string name="engine_error_prep_cli">コア変換ライブラリ cli.jar を準備できません</string>

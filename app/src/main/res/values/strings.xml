@@ -466,6 +466,7 @@
     <string name="crypt_status_mode_completed">%1$s completed!</string>
     <string name="crypt_log_success_detail">[SUCCESS] Task completed in %1$.2f seconds, processed %2$d DB files</string>
     <string name="crypt_log_magic_verified">[VERIFY] LevelDB SSTable magic verified (0x57FB808B247547DB), data structure intact and valid!</string>
+    <string name="crypt_log_speed_fixed">[FIX] Restored abnormal player movement speed (minecraft:movement Base/Current -> 0.1) for %1$d player(s)</string>
     <string name="crypt_error_dir_not_exist">Input directory does not exist or is invalid: %1$s</string>
     <string name="engine_error_input_not_exist">Input directory does not exist: %1$s</string>
     <string name="engine_error_prep_cli">Cannot prepare core conversion library cli.jar</string>
