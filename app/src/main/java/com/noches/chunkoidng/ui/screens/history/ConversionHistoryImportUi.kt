@@ -5,11 +5,13 @@ import android.content.Context
 import android.content.ContextWrapper
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -26,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -117,8 +120,19 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
         scope.launch {
             try {
                 val migration = withContext(Dispatchers.IO) {
-                    val activate = ChineseWorldImport.prepare(worldDir, record.worldName, chosen.name)
-                    ChineseWorldImport.performMigration(worldDir, record.worldName, chosen.folder, chosen.name, activate)
+                    // shell（uid 2000）读不了 app 私有目录，先把缓存世界复制到
+                    // 外部 files 目录（shell 经 FUSE 可读），迁移完再清理。
+                    val stage = File(context.getExternalFilesDir(null), "chinese_stage")
+                    stage.listFiles()?.forEach { it.deleteRecursively() }
+                    stage.mkdirs()
+                    val staged = File(stage, "world")
+                    worldDir.copyRecursively(staged, overwrite = true)
+                    try {
+                        val activate = ChineseWorldImport.prepare(staged, record.worldName, chosen.folder)
+                        ChineseWorldImport.performMigration(staged, record.worldName, chosen.folder, chosen.name, activate)
+                    } finally {
+                        staged.deleteRecursively()
+                    }
                 }
                 result = migration
                 phase = ChinesePhase.RESULT
@@ -193,14 +207,18 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
                     )
                     worlds.forEach { world ->
                         Row(
-                            modifier = Modifier.fillMaxWidth(),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable { host = world }
+                                .padding(horizontal = 4.dp, vertical = 6.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             RadioButton(
                                 selected = host?.folder == world.folder,
-                                onClick = { host = world }
+                                onClick = null
                             )
-                            Column {
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(world.name, style = MaterialTheme.typography.bodyMedium)
                                 Text(
                                     world.folder,
@@ -223,7 +241,7 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
                             scope.launch {
                                 try {
                                     needsActivation = withContext(Dispatchers.IO) {
-                                        ChineseWorldImport.prepare(worldDir, record.worldName, chosen.name)
+                                        ChineseWorldImport.prepare(worldDir, record.worldName, chosen.folder)
                                     }
                                     phase = ChinesePhase.CONFIRM
                                 } catch (e: Exception) {
@@ -456,7 +474,9 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
                         Text(stringResource(R.string.java_import_no_launcher))
                     }
                     launchers.forEach { launcher ->
-                        TextButton(onClick = {
+                        TextButton(
+                            modifier = Modifier.fillMaxWidth(),
+                            onClick = {
                             chosen = launcher
                             if (launcher.mode == Launchers.Mode.DIRECT) {
                                 val remembered = JavaWorldImport.rememberedFclTree(context)

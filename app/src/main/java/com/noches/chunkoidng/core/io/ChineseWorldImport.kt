@@ -72,7 +72,7 @@ object ChineseWorldImport {
             "; m=\$(stat -c %Y \"\$w/level.dat\" 2>/dev/null || echo 0)" +
             "; printf '%s\\t%s\\n' \"\$n\" \"\$m\"" +
             "; done"
-        val listing = ShizukuShell.exec(script)
+        val listing = shellStep("list worlds", script)
         val worlds = mutableListOf<ChineseWorld>()
         for (line in listing.split("\r?\n".toRegex())) {
             if (line.isEmpty()) continue
@@ -103,7 +103,7 @@ object ChineseWorldImport {
     @Throws(IOException::class)
     private fun readLevelNameText(worlds: File, folder: String): String {
         val file = File(File(worlds, folder), LEVEL_NAME).absolutePath
-        val raw = ShizukuShell.exec(
+        val raw = shellStep("read levelname", 
             "f=" + ShizukuShell.quote(file) + "; [ -s \"\$f\" ] && head -c 2048 \"\$f\" || true"
         )
         return cleanDisplayName(raw)
@@ -137,9 +137,9 @@ object ChineseWorldImport {
         if (name.isNotEmpty()) {
             File(worldDir, LEVEL_NAME).writeText(name, Charsets.UTF_8)
         }
-        ShizukuShell.exec("am force-stop $CHINESE_PACKAGE")
+        shellStep("force-stop game", "am force-stop $CHINESE_PACKAGE")
         val target = File(chineseWorldsDirectory(), hostName).absolutePath
-        ShizukuShell.exec(
+        shellStep("verify host world", 
             "test -d " + ShizukuShell.quote(target) +
                 " && test -f " + ShizukuShell.quote(target + "/level.dat")
         )
@@ -166,21 +166,21 @@ object ChineseWorldImport {
             if (activate) {
                 worldsBak = chineseFilesDirectory().absolutePath + "/minecraftWorlds.bak-$ts"
                 try {
-                    ShizukuShell.exec(
+                    shellStep("activate: swap minecraftWorlds", 
                         "mv " + q(worlds) + " " + q(worldsBak) +
                             " && mkdir " + q(worlds) +
                             " && chown $SHELL_UID:$EXT_DATA_RW_GID " + q(worlds) +
                             " && chmod 2770 " + q(worlds)
                     )
-                    ShizukuShell.exec("cd " + q(worldsBak) + " && cp -a . " + q(worlds) + "/")
+                    shellStep("activate: copy back", "cd " + q(worldsBak) + " && cp -a . " + q(worlds) + "/")
                     normalizeModes(worlds)
-                    val before = ShizukuShell.exec("cd " + q(worldsBak) + " && ls -A | sort")
-                    val after = ShizukuShell.exec("cd " + q(worlds) + " && ls -A | sort")
+                    val before = shellStep("activate: list old", "cd " + q(worldsBak) + " && ls -A | sort")
+                    val after = shellStep("activate: list new", "cd " + q(worlds) + " && ls -A | sort")
                     if (before != after) throw IOException("activation copy is incomplete")
                 } catch (activationFailure: Throwable) {
                     // 用户可见的任何东西都还没变：先把交换撤销再报错。
                     try {
-                        ShizukuShell.exec("rm -rf " + q(worlds) + " && mv " + q(worldsBak) + " " + q(worlds))
+                        shellStep("activate: rollback", "rm -rf " + q(worlds) + " && mv " + q(worldsBak) + " " + q(worlds))
                     } catch (undo: Throwable) {
                         activationFailure.addSuppressed(undo)
                     }
@@ -195,7 +195,7 @@ object ChineseWorldImport {
             if (identity[0] != SHELL_UID) {
                 val bak = "$target.bak-$ts"
                 try {
-                    ShizukuShell.exec(
+                    shellStep("rebind host dir", 
                         "mv " + q(target) + " " + q(bak) +
                             " && mkdir " + q(target) +
                             " && chown $SHELL_UID:$EXT_DATA_RW_GID " + q(target) +
@@ -204,7 +204,7 @@ object ChineseWorldImport {
                     worldBak = bak
                 } catch (rebindFailure: Throwable) {
                     try {
-                        ShizukuShell.exec("rm -rf " + q(target) + " && mv " + q(bak) + " " + q(target))
+                        shellStep("rebind: rollback", "rm -rf " + q(target) + " && mv " + q(bak) + " " + q(target))
                     } catch (undo: Throwable) {
                         rebindFailure.addSuppressed(undo)
                     }
@@ -213,13 +213,13 @@ object ChineseWorldImport {
             }
 
             // Step 5：宿主第一层必须先清空。
-            ShizukuShell.exec("find " + q(target) + " -mindepth 1 -maxdepth 1 -exec rm -rf {} +")
+            shellStep("clear host dir", "find " + q(target) + " -mindepth 1 -maxdepth 1 -exec rm -rf {} +")
 
             // Step 6：只写 db、level.dat、levelname.txt 三个条目。
             if (name.isNotEmpty()) {
                 File(worldDir, LEVEL_NAME).writeText(name, Charsets.UTF_8)
             }
-            ShizukuShell.exec(
+            shellStep("copy world content", 
                 "cp -a " + q(File(worldDir, "db").absolutePath) + " " + q("$target/db") +
                     " && cp -f " + q(File(worldDir, "level.dat").absolutePath) + " " + q("$target/level.dat") +
                     " && cp -f " + q(File(worldDir, LEVEL_NAME).absolutePath) + " " + q("$target/$LEVEL_NAME")
@@ -227,7 +227,7 @@ object ChineseWorldImport {
             normalizeModes(target)
 
             // Step 7：内容终检——ls -A 必须恰好等于 [db, level.dat, levelname.txt]。
-            val found = ShizukuShell.exec("cd " + q(target) + " && ls -A").trim()
+            val found = shellStep("final check", "cd " + q(target) + " && ls -A").trim()
                 .split("\r?\n".toRegex()).filter { it.isNotEmpty() }.sorted()
             val expected = listOf("db", "level.dat", LEVEL_NAME).sorted()
             if (found != expected) throw IOException("target content check failed: $found")
@@ -245,7 +245,7 @@ object ChineseWorldImport {
         try {
             if (!staging.mkdirs()) throw IOException("cannot create backup staging directory")
             val copied = File(staging, "world")
-            ShizukuShell.exec("cp -a " + q(worldBak) + " " + q(copied.absolutePath))
+            shellStep("copy backup", "cp -a " + q(worldBak) + " " + q(copied.absolutePath))
             ArchiveManager(context).zipDirectoryToFile(copied, zipTarget)
             verifyBackup(zipTarget)
         } finally {
@@ -255,7 +255,7 @@ object ChineseWorldImport {
 
     /** shell 建的目录树必须读作目录 2770 / 文件 0770，属主 shell:ext_data_rw。 */
     private fun normalizeModes(path: String) {
-        ShizukuShell.exec(
+        shellStep("normalize modes", 
             "find " + q(path) + " -type d -exec chmod 2770 {} +" +
                 " && find " + q(path) + " -type f -exec chmod 0770 {} +" +
                 " && chown -R $SHELL_UID:$EXT_DATA_RW_GID " + q(path)
@@ -264,7 +264,7 @@ object ChineseWorldImport {
 
     /** 一条路径的 `stat -c '%u %g'`。 */
     private fun statIdentity(path: String): LongArray {
-        val out = ShizukuShell.exec("stat -c '%u %g' " + q(path)).trim()
+        val out = shellStep("stat identity", "stat -c '%u %g' " + q(path)).trim()
         val parts = out.split(Regex("\\s+"))
         if (parts.size < 2) throw IOException("stat failed for $path")
         return longArrayOf(parts[0].toLong(), parts[1].toLong())
@@ -272,10 +272,17 @@ object ChineseWorldImport {
 
     private fun q(value: String): String = ShizukuShell.quote(value)
 
+    /** 带步骤标签执行 shell；失败时错误消息前缀标明是哪一步，方便真机上定位。 */
+    private fun shellStep(step: String, command: String): String = try {
+        ShizukuShell.exec(command)
+    } catch (e: IOException) {
+        throw IOException("$step: ${e.message ?: "exit nonzero"}")
+    }
+
     /** 用 shell `monkey` 把中国版拉到前台。失败静默——这只是收尾的便利动作。 */
     fun launchChineseGame() {
         try {
-            ShizukuShell.exec("monkey -p $CHINESE_PACKAGE -c android.intent.category.LAUNCHER 1")
+            shellStep("launch game", "monkey -p $CHINESE_PACKAGE -c android.intent.category.LAUNCHER 1")
         } catch (_: Throwable) {
         }
     }
