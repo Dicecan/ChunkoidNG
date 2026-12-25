@@ -58,6 +58,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -135,6 +136,7 @@ fun ConversionHistorySheet(
     var selectionMode by remember { mutableStateOf(false) }
     var selectedIds by remember { mutableStateOf<Set<String>>(emptySet()) }
     var deleteIds by remember { mutableStateOf<Set<String>?>(null) }
+    var clearConfirm by remember { mutableStateOf(false) }
     var chineseImportRecord by remember { mutableStateOf<ConversionHistoryRecord?>(null) }
     var javaImportRecord by remember { mutableStateOf<ConversionHistoryRecord?>(null) }
 
@@ -249,9 +251,24 @@ fun ConversionHistorySheet(
         )
     ) {
         val dialogView = LocalView.current
+        val darkTheme = isSystemInDarkTheme()
         SideEffect {
             // 遮罩由本组件自绘；把 Dialog 窗口自带的调暗关掉，避免两层叠加。
-            (dialogView.parent as? DialogWindowProvider)?.window?.setDimAmount(0f)
+            // 窗口铺满整个屏幕；状态栏不隐藏，涂上与遮罩等效的实测底色。
+            (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->
+                window.setDimAmount(0f)
+                window.setLayout(
+                    android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                    android.view.WindowManager.LayoutParams.MATCH_PARENT
+                )
+                // Android 15+ 忽略 statusBarColor；用 NO_LIMITS 让窗口延伸到状态栏背后，
+                // 自绘遮罩直接充当状态栏底色，视觉上状态栏与遮罩同色。
+                @Suppress("DEPRECATION")
+                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
+                // 状态栏不隐藏：给它涂上与遮罩叠加后等效的实测底色（浅色 AAA8AD / 深色 0D0D0F）。
+                @Suppress("DEPRECATION")
+                window.statusBarColor = if (darkTheme) 0xFF0D0D0F.toInt() else 0xFFAAA8AD.toInt()
+            }
         }
         val scrimColor = Color.Black.copy(alpha = 0.32f)
         Box(
@@ -336,7 +353,7 @@ fun ConversionHistorySheet(
                                 ChunkoidTopBarActionButton(
                                     icon = Icons.Outlined.Delete,
                                     contentDescription = stringResource(R.string.history_clear_desc),
-                                    onClick = { scope.launch(Dispatchers.IO) { HistoryManager.clearHistory() } }
+                                    onClick = { clearConfirm = true }
                                 )
                             }
                         }
@@ -393,21 +410,18 @@ fun ConversionHistorySheet(
             onExport = { action ->
                 when (action) {
                     HistoryExportAction.ARCHIVE, HistoryExportAction.FOLDER -> {
-                        detailRecord = null
+                        // 详情弹窗保持打开：关一层再开一层会造成遮罩闪烁。
                         exportRecord = record
                         exportAction = action
                         exportLauncher.launch(null)
                     }
                     HistoryExportAction.IMPORT_GAME -> {
-                        detailRecord = null
                         importToGame(record)
                     }
                     HistoryExportAction.IMPORT_CHINESE -> {
-                        detailRecord = null
                         chineseImportRecord = record
                     }
                     HistoryExportAction.IMPORT_JAVA -> {
-                        detailRecord = null
                         javaImportRecord = record
                     }
                     HistoryExportAction.COPY_EXPORT_URI -> {
@@ -424,7 +438,7 @@ fun ConversionHistorySheet(
             },
             onSend = { action -> sendTo(action.route, record, action.hint) },
             onDelete = {
-                detailRecord = null
+                // 不先关详情对话框：直接在其上叠加确认框，避免两层 Dialog 交替造成遮罩闪烁。
                 requestDelete(setOf(record.id))
             }
         )
@@ -436,6 +450,29 @@ fun ConversionHistorySheet(
 
     javaImportRecord?.let { record ->
         JavaImportDialog(record = record, onDismiss = { javaImportRecord = null })
+    }
+
+    if (clearConfirm) {
+        AlertDialog(
+            onDismissRequest = { clearConfirm = false },
+            title = { Text(stringResource(R.string.history_delete_confirm)) },
+            text = { Text(stringResource(R.string.history_delete_message, records.size)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    clearConfirm = false
+                    selectionMode = false
+                    selectedIds = emptySet()
+                    scope.launch(Dispatchers.IO) { HistoryManager.clearHistory() }
+                }) {
+                    Text(stringResource(R.string.history_delete_action), color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { clearConfirm = false }) {
+                    Text(stringResource(R.string.history_close))
+                }
+            }
+        )
     }
 
     deleteIds?.let { ids ->

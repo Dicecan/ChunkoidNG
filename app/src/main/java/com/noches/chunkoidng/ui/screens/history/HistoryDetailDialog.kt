@@ -1,7 +1,14 @@
 package com.noches.chunkoidng.ui.screens.history
 
 import android.text.format.DateFormat
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -223,7 +230,11 @@ internal fun HistoryDetailDialog(
                         }
                     }
                 )
-                if (expandedSection == HistoryDetailSection.EXPORT) {
+                AnimatedVisibility(
+                    visible = expandedSection == HistoryDetailSection.EXPORT,
+                    enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(animationSpec = tween(140, easing = FastOutSlowInEasing))
+                ) {
                     HistoryExpandedList(
                         entries = exportActions.map { action ->
                             HistorySubEntry(
@@ -255,7 +266,11 @@ internal fun HistoryDetailDialog(
                         }
                     }
                 )
-                if (expandedSection == HistoryDetailSection.SEND) {
+                AnimatedVisibility(
+                    visible = expandedSection == HistoryDetailSection.SEND,
+                    enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)),
+                    exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(animationSpec = tween(140, easing = FastOutSlowInEasing))
+                ) {
                     HistoryExpandedList(
                         entries = sendActions.map { action ->
                             HistorySubEntry(
