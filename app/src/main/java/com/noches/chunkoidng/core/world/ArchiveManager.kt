@@ -178,6 +178,64 @@ class ArchiveManager(private val context: Context) {
         }
     }
 
+    /**
+     * 把本地目录中的存档落地到 [destDir]（历史记录缓存、deep link 路径、应用内交接）。
+     * 源目录已经是 [destDir] 时只做展平与解析，不复制。
+     */
+    suspend fun stageDirectoryToDir(
+        sourceDir: File,
+        destDir: File,
+        fallbackName: String = sourceDir.name,
+        onProgress: (progress: Int, status: String) -> Unit = { _, _ -> }
+    ): Result<WorldInfo> = withContext(Dispatchers.IO) {
+        try {
+            if (!sourceDir.isDirectory || sourceDir.listFiles().isNullOrEmpty()) {
+                return@withContext Result.failure(
+                    Exception(l10n.getString(R.string.archive_error_no_level_dat_dir))
+                )
+            }
+
+            if (sourceDir.canonicalPath != destDir.canonicalPath) {
+                onProgress(10, l10n.getString(R.string.archive_staging_reading_dir))
+                if (destDir.exists()) destDir.deleteRecursively()
+                destDir.mkdirs()
+                val total = sourceDir.walkTopDown().count { it.isFile }.coerceAtLeast(1)
+                var copied = 0
+                sourceDir.walkTopDown().forEach { entry ->
+                    val target = File(destDir, entry.relativeTo(sourceDir).path)
+                    if (entry.isDirectory) {
+                        target.mkdirs()
+                    } else {
+                        target.parentFile?.mkdirs()
+                        entry.copyTo(target, overwrite = true)
+                        copied++
+                        if (copied % 25 == 0) {
+                            onProgress((10 + copied * 70 / total).coerceIn(10, 80), l10n.getString(R.string.archive_staging_copying, copied))
+                        }
+                    }
+                }
+            }
+
+            onProgress(90, l10n.getString(R.string.archive_staging_verifying))
+            val actualWorldDir = findShallowestWorldRoot(destDir)
+                ?: return@withContext Result.failure(Exception(l10n.getString(R.string.archive_error_no_level_dat_dir)))
+
+            if (actualWorldDir.canonicalPath != destDir.canonicalPath) {
+                onProgress(93, l10n.getString(R.string.archive_staging_organizing))
+                moveDirectoryContents(actualWorldDir, destDir)
+            }
+
+            onProgress(97, l10n.getString(R.string.archive_staging_parsing_metadata))
+            val worldInfo = WorldMetadataReader.inspectWorld(destDir, fallbackName = fallbackName)
+
+            onProgress(100, l10n.getString(R.string.archive_staging_ready))
+            Result.success(worldInfo)
+        } catch (e: Exception) {
+            if (destDir.exists() && destDir.canonicalPath != sourceDir.canonicalPath) destDir.deleteRecursively()
+            Result.failure(e)
+        }
+    }
+
     suspend fun zipDirectoryToFile(sourceDir: File, zipFile: File) = withContext(Dispatchers.IO) {
         SafeFileIO.writeAtomically(zipFile) { out ->
             ZipOutputStream(out).use { zos ->

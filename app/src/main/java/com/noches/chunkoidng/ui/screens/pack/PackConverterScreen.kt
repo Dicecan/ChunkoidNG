@@ -89,7 +89,8 @@ fun PackConverterScreen(
         topBar = {
             ChunkoidSubPageTopBar(
                 title = stringResource(R.string.pack_conv_title),
-                onNavigateBack = onNavigateBack
+                onNavigateBack = onNavigateBack,
+                showHistoryAction = false
             )
         }
     ) { innerPadding ->

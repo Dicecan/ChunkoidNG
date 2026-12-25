@@ -8,6 +8,8 @@ import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.io.SafeFileIO
 import com.noches.chunkoidng.core.settings.LocaleHelper
 import com.noches.chunkoidng.core.world.ArchiveManager
+import com.noches.chunkoidng.core.world.HistoryManager
+import com.noches.chunkoidng.core.world.TaskKind
 import com.noches.chunkoidng.core.midi.*
 import com.noches.chunkoidng.core.midi.exporters.*
 import kotlinx.coroutines.Dispatchers
@@ -289,6 +291,15 @@ class MidiConverterViewModel(application: Application) : AndroidViewModel(applic
                         }
                         val sizeMb = outputWorld.length().toDouble() / (1024.0 * 1024.0)
                         addLog(l10n.getString(R.string.midi_log_flatworld_done, String.format(Locale.US, "%.2f", sizeMb)))
+                        // 导出的超平坦世界是基岩版 .mcworld 存档，写入转换记录
+                        runCatching {
+                            HistoryManager.addArchiveRecord(
+                                worldName = title,
+                                kind = TaskKind.MIDI,
+                                durationMs = 0L,
+                                archiveFile = outputWorld
+                            )
+                        }
                         _uiState.update {
                             it.copy(isGenerating = false, generatedFile = outputWorld, statusMessage = l10n.getString(R.string.midi_status_flatworld_done))
                         }
@@ -324,6 +335,15 @@ class MidiConverterViewModel(application: Application) : AndroidViewModel(applic
                             }
                             exportedWorldFile = outputWorld
                             addLog(l10n.getString(R.string.midi_log_packed_world, outputWorld.name, outputWorld.length() / 1024))
+                            // 注入后的世界打包成 .mcworld 存档，写入转换记录
+                            runCatching {
+                                HistoryManager.addArchiveRecord(
+                                    worldName = state.targetWorldName.ifBlank { "injected_world" },
+                                    kind = TaskKind.MIDI,
+                                    durationMs = 0L,
+                                    archiveFile = outputWorld
+                                )
+                            }
                         }
                         _uiState.update {
                             it.copy(

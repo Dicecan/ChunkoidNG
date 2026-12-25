@@ -31,7 +31,14 @@ data class ConversionConfig(
     val overrideWorldName: String? = null,
     val overrideGameMode: String? = null,
     val overrideDifficulty: String? = null,
-    val convertEntities: Boolean = true
+    val convertEntities: Boolean = true,
+
+    /**
+     * LevelDB compaction of the output world (Bedrock side). Null follows the
+     * Chunker CLI default (enabled). Compacting shrinks the world and speeds
+     * up in-game loading but adds minutes of conversion time on large worlds.
+     */
+    val compactOutput: Boolean? = null
 ) {
 
     fun buildPruningJson(): String? {
@@ -59,5 +66,15 @@ data class ConversionConfig(
         return if (pairs.isNotEmpty()) {
             "{${pairs.joinToString(", ")}}"
         } else null
+    }
+
+    /**
+     * JSON for the Chunker CLI `-c` (converterSettings) argument. Chunker's
+     * built-in default for enableCompact is true, so we only emit the key when
+     * the user made an explicit choice.
+     */
+    fun buildConverterSettingsJson(): String? {
+        val compact = compactOutput ?: return null
+        return "{\"enableCompact\": $compact}"
     }
 }

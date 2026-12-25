@@ -23,11 +23,12 @@ chunkoidng://<route_or_alias>?uri=<encoded_uri>&path=<encoded_path>&mode=<encryp
 | 世界转换器 | `world_converter`、`converter`、`world` | Java ↔ 基岩版世界转换 |
 | 维度裁剪 | `dimension_pruner`、`pruner` | 维度与无用区块裁剪 |
 | 网易加解密 | `netease_crypt`、`crypt`、`decrypt`、`decryptor` | 网易版存档解密 / 被动加密 |
-| NBT 编辑器 | `nbt_editor`、`nbt` | NBT / LevelDB 树形编辑 |
+| NBT 编辑器 | `nbt_editor`、`nbt` | NBT / LevelDB 树形编辑；接收存档时默认打开 `level.dat`（基岩版打开 `db/`） |
 | 资源包转换 | `pack_converter`、`pack` | Java ↔ 基岩版资源包 / 附加包转换 |
 | MIDI 转换器 | `midi_converter`、`midi` | MIDI 转红石音乐 |
+| 投影 / 结构管理 | `structure_manager`、`structure`、`schematic` | 投影文件互转；接收**基岩版**存档时作为"注入已有存档"的基底 |
 | 沙盒终端 | `console`、`terminal` | OpenJDK 17 / Chunker CLI 终端 |
-| 转换历史 | `conversion_history`、`history` | 历史记录与缓存管理 |
+| 转换历史 | `history`、`conversion_history` | 回到功能主页并弹出历史记录底部面板（不再是独立页面） |
 | 功能主页 | `features` | 主工具库页面 |
 | 教程 | `tutorial` | 文档与 FAQ |
 | 设置 | `settings` | 应用设置与性能配置 |
@@ -39,9 +40,28 @@ chunkoidng://<route_or_alias>?uri=<encoded_uri>&path=<encoded_path>&mode=<encryp
 
 | 参数 | 适用页面 | 说明 |
 | :--- | :--- | :--- |
-| `uri` | 世界转换 / 维度裁剪 / 网易加解密 / NBT / 资源包 / MIDI | URL 编码后的 `content://` 或 `file://` 文件 URI，进入页面后自动加载 |
-| `path` | `world_converter`、`netease_crypt` | 本地工作目录路径（如已解包的世界目录） |
+| `uri` | 世界转换 / 维度裁剪 / 网易加解密 / NBT / 结构管理 / 资源包 / MIDI | URL 编码后的 `content://` 或 `file://` 文件 URI，进入页面后自动加载 |
+| `path` | 所有"存档接收页"（世界转换 / 维度裁剪 / 网易加解密 / NBT / 结构管理） | 本地存档目录路径（如已解包的世界目录），以目录形式直接交接 |
 | `mode` | `netease_crypt` | 传入 `encrypt` 进入被动加密模式，其余值进入解密模式 |
+
+### 1.3.1 存档交接（World Handoff）语义
+
+世界转换、维度裁剪、网易加解密、NBT 编辑器、投影 / 结构管理这五个页面实现了统一的存档接收接口（`WorldIntakeReceiver`）。
+凡是通过 `path`（目录）、`uri`（SAF 目录树或 `.mcworld` / `.mctemplate` / `.zip` 压缩包）投递到这些页面的内容，都会被当作**一份完整存档**处理：
+
+1. 应用先登记一张存档票据，再跳转到目标页；
+2. 目标页把存档落地到自己的工作区（解压 / 复制，带进度），并识别其版本类型（Java 版 / 基岩版 / 网易版）；
+3. 版本类型不被该页接受时（例如把 Java 版目录交给结构管理、把网易版交给 NBT 编辑器），页面会提示"该功能无法接收 xx 存档"而不会继续。
+
+| 页面 | 接受的存档类型 | 落地后的默认行为 |
+| :--- | :--- | :--- |
+| 世界转换 | Java 版、基岩版 | 直接进入已选档状态（网易版请先解密） |
+| 维度裁剪 | Java 版、基岩版 | 直接进入已选档状态（网易版请先解密） |
+| 网易加解密 | 基岩版（加密）、网易版（解密） | 按 `mode` 或存档类型选择加密 / 解密 |
+| NBT 编辑器 | Java 版、基岩版 | Java 版打开 `level.dat`，基岩版打开 `db/` LevelDB |
+| 投影 / 结构管理 | 基岩版 | 打成临时 `.mcworld` 作为"注入已有存档"的基底；**例外**：直接以文件形式传入的 `.mcworld` 仍进入"导出结构"扫描页 |
+
+> 应用内的历史记录面板也使用同一机制：面板中的"发送到转换器 / 维度裁剪 / 结构管理 / 加密 / 解密"就是把缓存的存档目录作为票据投递给目标页。
 
 ### 1.4 Deep Link 示例
 
@@ -95,7 +115,7 @@ adb shell am start -a android.intent.action.VIEW -d "chunkoidng://netease_crypt?
 | :--- | :--- | :--- |
 | `com.noches.chunkoidng.extra.TARGET_ROUTE` | `String` | 目标路由或别名（优先级最高） |
 | `route` / `tool` | `String` | 目标路由或别名的简写 Key |
-| `handoff_dir` / `world_path` | `String` | 本地世界目录路径（未指定路由时默认打开 `world_converter`） |
+| `handoff_dir` / `world_path` | `String` | 本地存档目录路径，对 §1.3.1 中的所有存档接收页生效（未指定路由时默认打开 `world_converter`） |
 | `mode` | `String` | `netease_crypt` 模式：`encrypt` 或 `decrypt` |
 | `uri` | `Uri` 或 `String` | 传入文件 URI（也可直接通过 `intent.setData(uri)` 或 `Intent.EXTRA_STREAM` 传递） |
 
@@ -142,7 +162,10 @@ ChunkoidNG 已在 `AndroidManifest.xml` 中为 `MainActivity`（`launchMode="sin
 | `.mcpack`、`.mcaddon` | 直接打开并加载 | 资源包转换 (`pack_converter`) |
 | `.dat`、`.dat_old`、`.nbt`、`.mca`、`.mcstructure` | 直接打开并加载 | NBT 编辑器 (`nbt_editor`) |
 | `.mid`、`.midi`、`audio/midi`、`audio/x-midi`、`application/x-midi` | 直接打开并加载 | MIDI 转换器 (`midi_converter`) |
+| `.litematic`、`.schem`、`.schematic` | 直接打开并加载 | 投影 / 结构管理 (`structure_manager`) |
 | `.zip` 或无法识别后缀/MIME | 弹出工具选择对话框 | 可选：世界转换 / 资源包转换 / 网易加解密 / 维度裁剪 / NBT 编辑器 |
+
+在工具选择对话框中把 `.zip` 选到"世界转换 / 网易加解密 / 维度裁剪 / NBT 编辑器"时，该压缩包按存档交接（§1.3.1）解压并加载；选到"资源包转换"时按普通文件处理。
 
 ---
 

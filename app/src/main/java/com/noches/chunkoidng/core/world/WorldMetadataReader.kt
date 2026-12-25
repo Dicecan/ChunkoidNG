@@ -6,6 +6,7 @@ import br.com.gamemods.nbtmanipulator.NbtCompound
 import br.com.gamemods.nbtmanipulator.NbtIO
 import br.com.gamemods.nbtmanipulator.NbtInt
 import br.com.gamemods.nbtmanipulator.NbtList
+import com.noches.chunkoidng.core.decryptor.NetEaseCryptor
 import java.io.File
 import java.io.InputStream
 
@@ -21,6 +22,7 @@ object WorldMetadataReader {
 
     fun inspectWorld(worldDir: File, fallbackName: String = worldDir.name): WorldInfo {
         val platform = detectPlatform(worldDir)
+        val edition = detectEdition(worldDir)
         val levelDatFile = File(worldDir, "level.dat")
         val parsed = if (levelDatFile.exists()) {
             readLevelDat(levelDatFile)
@@ -41,8 +43,54 @@ object WorldMetadataReader {
             sizeBytes = dirSize,
             iconBitmap = iconBitmap,
             worldDir = worldDir,
-            gameType = parsed?.gameType
+            gameType = parsed?.gameType,
+            edition = edition
         )
+    }
+
+    /**
+     * 判定存档版本类型。顺序：`db/` 下任一文件命中网易魔数 → [Edition.NETEASE]；有 `db/` → [Edition.BEDROCK]；
+     * 有 `region/` 或 `dimensions/` → [Edition.JAVA]；都没有 → [Edition.UNKNOWN]。
+     * 网易加密的 LevelDB 中 `CURRENT` 同样被加密，因此优先读它，再扫 `.ldb`。
+     */
+    fun detectEdition(worldDir: File): Edition {
+        val dbDir = File(worldDir, "db")
+        val regionDir = File(worldDir, "region")
+        val dimensionsDir = File(worldDir, "dimensions")
+        val hasDb = dbDir.exists() && dbDir.isDirectory
+        val hasJavaDirs = (regionDir.exists() && regionDir.isDirectory) ||
+            (dimensionsDir.exists() && dimensionsDir.isDirectory)
+
+        if (!hasDb && !hasJavaDirs) return Edition.UNKNOWN
+        if (!hasDb) return Edition.JAVA
+        return if (isNetEaseEncryptedDb(dbDir)) Edition.NETEASE else Edition.BEDROCK
+    }
+
+    /** 检查 `db/CURRENT` 与 `.ldb` 文件头是否带网易魔数；文件都不可读时返回 false。 */
+    fun isNetEaseEncryptedDb(dbDir: File): Boolean {
+        val header = ByteArray(NetEaseCryptor.HEADER_SIZE)
+        val candidates = mutableListOf<File>()
+        File(dbDir, "CURRENT").takeIf { it.isFile }?.let(candidates::add)
+        dbDir.listFiles { f -> f.isFile && f.name.endsWith(".ldb", ignoreCase = true) }
+            ?.sortedBy { it.length() }
+            ?.take(4)
+            ?.let(candidates::addAll)
+        for (file in candidates) {
+            try {
+                file.inputStream().use { stream ->
+                    var read = 0
+                    while (read < header.size) {
+                        val n = stream.read(header, read, header.size - read)
+                        if (n <= 0) break
+                        read += n
+                    }
+                    if (read >= header.size && NetEaseCryptor.hasMagicHeader(header)) return true
+                }
+            } catch (_: Exception) {
+                // 单个文件不可读不影响其余候选
+            }
+        }
+        return false
     }
 
     fun detectPlatform(worldDir: File): Platform {

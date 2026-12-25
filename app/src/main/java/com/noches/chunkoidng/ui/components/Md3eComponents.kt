@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -25,6 +26,7 @@ import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 import com.noches.chunkoidng.ui.theme.PillShape
 import com.noches.chunkoidng.ui.theme.SquircleIconShape
 import com.noches.chunkoidng.ui.theme.rememberAdaptiveMetrics
+import com.noches.chunkoidng.ui.navigation.AppNavigationRequests
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,6 +36,8 @@ fun ChunkoidSubPageTopBar(
     subtitle: String? = null,
     backContentDescription: String = stringResource(R.string.common_back),
     scrollBehavior: TopAppBarScrollBehavior? = null,
+    /** 是否在 actions 最前面放"转换记录"按钮（存档类二级页面默认开启）。 */
+    showHistoryAction: Boolean = true,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
     TopAppBar(
@@ -83,15 +87,27 @@ fun ChunkoidSubPageTopBar(
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.padding(end = 10.dp),
-                content = actions
-            )
+                modifier = Modifier.padding(end = 10.dp)
+            ) {
+                if (showHistoryAction) HistorySheetActionButton()
+                actions()
+            }
         },
         colors = TopAppBarDefaults.topAppBarColors(
             containerColor = MaterialTheme.colorScheme.surface,
             scrolledContainerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         scrollBehavior = scrollBehavior
+    )
+}
+
+/** 打开全局转换记录底部面板的按钮。 */
+@Composable
+fun HistorySheetActionButton() {
+    ChunkoidTopBarActionButton(
+        icon = Icons.Outlined.History,
+        contentDescription = stringResource(R.string.nav_history),
+        onClick = { AppNavigationRequests.requestOpenHistory() }
     )
 }
 

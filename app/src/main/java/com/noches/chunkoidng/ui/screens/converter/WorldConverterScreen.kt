@@ -94,6 +94,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.conversion.ChunkerFormat
 import com.noches.chunkoidng.core.conversion.PruningProfile
+import com.noches.chunkoidng.core.world.Platform
 import com.noches.chunkoidng.core.world.WorldInfo
 import com.noches.chunkoidng.ui.components.ChunkoidResponsiveContainer
 import com.noches.chunkoidng.ui.components.ChunkoidSubPageTopBar
@@ -106,25 +107,12 @@ import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 @Composable
 fun WorldConverterScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToHistory: () -> Unit,
-    handoffDir: String? = null,
     viewModel: WorldConverterViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    LaunchedEffect(handoffDir) {
-        if (!handoffDir.isNullOrBlank()) {
-            viewModel.loadHandoffWorld(handoffDir)
-        }
-    }
-
-    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
-    LaunchedEffect(stagedFiles["world_converter"]?.requestId) {
-        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("world_converter")?.let { payload ->
-            viewModel.handleArchiveSelected(payload.uri)
-        }
-    }
+    com.noches.chunkoidng.ui.navigation.CollectWorldHandoffs("world_converter", viewModel)
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -170,11 +158,6 @@ fun WorldConverterScreen(
                 title = stringResource(R.string.converter_screen_title),
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    ChunkoidTopBarActionButton(
-                        icon = Icons.Outlined.History,
-                        contentDescription = stringResource(R.string.nav_history),
-                        onClick = onNavigateToHistory
-                    )
                     if (uiState.stage == ConverterStage.CONFIGURE || uiState.stage == ConverterStage.COMPLETED || uiState.stage == ConverterStage.ERROR) {
                         ChunkoidTopBarActionButton(
                             icon = Icons.Outlined.Refresh,
@@ -222,6 +205,8 @@ fun WorldConverterScreen(
                             onToggleKeepOriginalNbt = { viewModel.setKeepOriginalNbt(it) },
                             convertEntities = uiState.convertEntities,
                             onToggleConvertEntities = { viewModel.setConvertEntities(it) },
+                            compactOutput = uiState.compactOutput,
+                            onToggleCompactOutput = { viewModel.setCompactOutput(it) },
                             overrideWorldName = uiState.overrideWorldName,
                             onUpdateWorldName = { viewModel.setOverrideWorldName(it) },
                             overrideGameMode = uiState.overrideGameMode,
@@ -364,6 +349,8 @@ private fun ConfigureView(
     onToggleKeepOriginalNbt: (Boolean) -> Unit,
     convertEntities: Boolean,
     onToggleConvertEntities: (Boolean) -> Unit,
+    compactOutput: Boolean,
+    onToggleCompactOutput: (Boolean) -> Unit,
     overrideWorldName: String,
     onUpdateWorldName: (String) -> Unit,
     overrideGameMode: String,
@@ -626,6 +613,19 @@ private fun ConfigureView(
                                         Text(stringResource(R.string.converter_convert_entities_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
                                     Switch(checked = convertEntities, onCheckedChange = onToggleConvertEntities)
+                                }
+                            }
+
+                            val isCompactSupported = targetFormat.platform == Platform.BEDROCK
+                            if (isCompactSupported) {
+                                HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
+
+                                Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 16.dp)) {
+                                        Text(stringResource(R.string.converter_compact_output), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                                        Text(stringResource(R.string.converter_compact_output_desc), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                    Switch(checked = compactOutput, onCheckedChange = onToggleCompactOutput)
                                 }
                             }
                         }

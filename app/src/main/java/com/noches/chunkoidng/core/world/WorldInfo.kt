@@ -15,7 +15,9 @@ data class WorldInfo(
     val worldDir: File,
     val sourceUri: Uri? = null,
     val isArchive: Boolean = false,
-    val gameType: String? = null
+    val gameType: String? = null,
+    /** 存档版本类型；默认由平台推断（基岩版=国际版），网易加密存档由 [WorldMetadataReader] 判定。 */
+    val edition: Edition = Edition.fromPlatform(platform)
 ) {
     val formattedSize: String
         get() {
