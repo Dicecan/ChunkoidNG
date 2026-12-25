@@ -259,7 +259,12 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
 
     private fun stageWorld(source: WorldSource, stagingMessageRes: Int, errorRes: Int) {
         if (boundService?.isRunning?.value == true) return
+        // 新导入前清除上一任务的残留状态（如 COMPLETED 成功页）：
+        // 残留的 activeTaskId 会让下方协程与 applyStagedWorld 误以为任务仍在进行而拒绝落地。
+        activeTaskId = null
         handoffSuppressed = true
+        // 清掉服务里已完成任务的残留 id，防止服务重连时 restoreTaskState 把旧成功页复活。
+        boundService?.clearActiveTask()
         val stagingMessage = l10n.getString(stagingMessageRes)
         if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) {
             activeTaskId = null

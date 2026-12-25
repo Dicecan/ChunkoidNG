@@ -57,6 +57,11 @@ class ConversionForegroundService : Service() {
     private val _activeTaskId = MutableStateFlow<String?>(null)
     val activeTaskId: StateFlow<String?> = _activeTaskId.asStateFlow()
 
+    /** 清除已完成任务的残留 id，避免 VM 重建时 restoreTaskState 把旧成功页复活。 */
+    fun clearActiveTask() {
+        _activeTaskId.value = null
+    }
+
     private val _activeConfig = MutableStateFlow<ConversionConfig?>(null)
     val activeConfig: StateFlow<ConversionConfig?> = _activeConfig.asStateFlow()
 
