@@ -93,8 +93,10 @@ fun StructureManagerScreen(
             }
         }
     }
-
-    var editingExtra by remember { mutableStateOf<ExtraSchematicEntry?>(null) }
+    // 历史记录 / 外部 Intent 投递的存档：默认作为"注入已有存档"的基底；外部 .mcworld 仍走扫描
+    com.noches.chunkoidng.ui.navigation.CollectWorldHandoffs("structure_manager", viewModel)
+ 
+     var editingExtra by remember { mutableStateOf<ExtraSchematicEntry?>(null) }
     var showCustomLayerDialog by remember { mutableStateOf(false) }
     var showAdvancedOptions by remember { mutableStateOf(false) }
     var pendingSingleExportInfo by remember { mutableStateOf<BedrockStructureInfo?>(null) }
@@ -194,6 +196,32 @@ fun StructureManagerScreen(
                             text = state.errorMessage.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
+                            modifier = Modifier.weight(1f)
+                        )
+                        TextButton(onClick = { viewModel.clearMessages() }) {
+                            Text(stringResource(R.string.common_close))
+                        }
+                    }
+                }
+            }
+
+            AnimatedVisibility(visible = !state.infoMessage.isNullOrBlank()) {
+                Surface(
+                    color = MaterialTheme.colorScheme.secondaryContainer,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Icon(Icons.Outlined.Info, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Text(
+                            text = state.infoMessage.orEmpty(),
+                            style = MaterialTheme.typography.bodySmall,
                             modifier = Modifier.weight(1f)
                         )
                         TextButton(onClick = { viewModel.clearMessages() }) {
@@ -762,7 +790,7 @@ private fun SchematicConvertTabContent(
             }
         }
 
-        if (state.isConverting) {
+        if (state.isConverting || state.isPreparingBaseWorld) {
             ElevatedCard(
                 modifier = Modifier.fillMaxWidth(),
                 shape = MaterialTheme.shapes.extraLarge
@@ -774,7 +802,9 @@ private fun SchematicConvertTabContent(
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
                     Text(
-                        text = state.progressMessage.ifBlank { stringResource(R.string.struct_converting) },
+                        text = state.progressMessage.ifBlank {
+                            stringResource(if (state.isPreparingBaseWorld) R.string.struct_handoff_preparing else R.string.struct_converting)
+                        },
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium
                     )
@@ -792,7 +822,7 @@ private fun SchematicConvertTabContent(
         ) {
             Button(
                 onClick = onStartConvert,
-                enabled = !state.isConverting && (state.sourceUri != null || state.extraSchematics.isNotEmpty()),
+                enabled = !state.isConverting && !state.isPreparingBaseWorld && (state.sourceUri != null || state.extraSchematics.isNotEmpty()),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp),

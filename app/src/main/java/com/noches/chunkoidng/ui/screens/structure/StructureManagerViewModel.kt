@@ -7,6 +7,16 @@ import android.net.Uri
 import android.provider.OpenableColumns
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.noches.chunkoidng.R
+import com.noches.chunkoidng.core.world.ArchiveManager
+import com.noches.chunkoidng.core.world.Edition
+import com.noches.chunkoidng.core.world.HistoryManager
+import com.noches.chunkoidng.core.world.TaskKind
+import com.noches.chunkoidng.core.world.WorldHandoff
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldIntakeException
+import com.noches.chunkoidng.core.world.WorldIntakeReceiver
+import com.noches.chunkoidng.core.world.WorldSource
 import com.noches.chunkoidng.core.leveldb.BedrockBlockState
 import com.noches.chunkoidng.core.structure.exporter.BedrockWorldStructureExtractor
 import com.noches.chunkoidng.core.structure.mapper.BlockStateMapper
@@ -95,6 +105,8 @@ data class StructureManagerUiState(
     val isConverting: Boolean = false,
     val progressFraction: Float = 0f,
     val progressMessage: String = "",
+    /** 正在把交接来的存档目录打包成基底 .mcworld。 */
+    val isPreparingBaseWorld: Boolean = false,
     val lastResult: StructureConversionResult? = null,
     val lastOutputFile: File? = null,
     val showResultDialog: Boolean = false,
@@ -117,16 +129,106 @@ data class StructureManagerUiState(
     val isExportingStructure: Boolean = false
 )
 
-class StructureManagerViewModel(application: Application) : AndroidViewModel(application) {
+class StructureManagerViewModel(application: Application) : AndroidViewModel(application), WorldIntakeReceiver {
 
     private val _uiState = MutableStateFlow(StructureManagerUiState())
     val uiState: StateFlow<StructureManagerUiState> = _uiState.asStateFlow()
+
+    private val archiveManager by lazy { ArchiveManager(application) }
+    /** 存档交接的落地目录；打包完成后即删除。 */
+    private val handoffInputDir = File(application.filesDir, "workspace/structure_base_input")
 
     private var primaryParsedSchematic: SchematicData? = null
     private var previewJob: Job? = null
     private var conversionJob: Job? = null
     private var exportPreviewJob: Job? = null
     private var activeScanSession: BedrockWorldStructureExtractor.ExtractedWorldSession? = null
+
+    /** 注入基底必须是未加密的基岩版存档；Java 版请先转换，网易版请先解密。 */
+    override val acceptedEditions: Set<Edition> = setOf(Edition.BEDROCK)
+
+    /**
+     * 接收存档交接：落地 → 打成临时 .mcworld → 切到 INJECT_EXISTING 并预填 baseWorld。
+     * 现有 [McworldStructureWriter] 以 .mcworld 压缩包为输入，因此这里不直接注入目录。
+     */
+    override fun acceptHandoff(ticket: WorldHandoffTicket) {
+        val state = _uiState.value
+        if (state.isConverting || state.isPreparingBaseWorld) return
+        val app = getApplication<Application>()
+        // 外部传入的 .mcworld（无提示）沿用旧行为：进入"导出结构"页扫描，而不是当作注入基底
+        val archiveUri = (ticket.source as? WorldSource.ArchiveUri)?.uri
+        if (archiveUri != null && ticket.hint == null) {
+            setActiveTab(StructureTab.BEDROCK_EXPORT)
+            scanBedrockWorldArchive(app, archiveUri)
+            return
+        }
+        _uiState.update {
+            it.copy(
+                isPreparingBaseWorld = true,
+                progressFraction = 0f,
+                progressMessage = app.getString(R.string.struct_handoff_preparing),
+                errorMessage = null
+            )
+        }
+        viewModelScope.launch(Dispatchers.IO) {
+            val staged = WorldHandoff.stage(archiveManager, ticket, destDir = handoffInputDir) { p, status ->
+                _uiState.update {
+                    if (it.isPreparingBaseWorld) it.copy(progressFraction = p / 200f, progressMessage = status) else it
+                }
+            }.getOrElse { err ->
+                onBaseWorldPrepared(null, null, err)
+                return@launch
+            }
+            try {
+                if (staged.info.edition !in acceptedEditions) {
+                    throw WorldIntakeException(
+                        app.getString(R.string.handoff_edition_unsupported, app.getString(staged.info.edition.nameRes))
+                    )
+                }
+                _uiState.update {
+                    it.copy(progressFraction = 0.55f, progressMessage = app.getString(R.string.struct_handoff_packing))
+                }
+                val zipFile = File(app.cacheDir, "struct_base_handoff_${System.currentTimeMillis()}.mcworld")
+                archiveManager.zipDirectoryToFile(staged.worldDir, zipFile)
+                onBaseWorldPrepared(zipFile, ticket.displayName ?: staged.info.name, null)
+            } catch (e: Exception) {
+                if (e is kotlinx.coroutines.CancellationException) throw e
+                onBaseWorldPrepared(null, null, e)
+            } finally {
+                staged.worldDir.deleteRecursively()
+            }
+        }
+    }
+
+    private fun onBaseWorldPrepared(zipFile: File?, displayName: String?, error: Throwable?) {
+        if (zipFile == null) {
+            _uiState.update {
+                it.copy(
+                    isPreparingBaseWorld = false,
+                    progressFraction = 0f,
+                    progressMessage = "",
+                    errorMessage = error?.message ?: error?.javaClass?.simpleName
+                )
+            }
+            return
+        }
+        val app = getApplication<Application>()
+        val worldNameBefore = _uiState.value.worldName
+        selectBaseWorldUri(app, Uri.fromFile(zipFile))
+        val shownName = displayName ?: "base.mcworld"
+        _uiState.update {
+            it.copy(
+                operationMode = StructureOperationMode.INJECT_EXISTING,
+                baseWorldFileName = shownName,
+                // 保留用户已输入的世界名；为空时用存档名
+                worldName = worldNameBefore.ifBlank { shownName.substringBeforeLast(".") },
+                isPreparingBaseWorld = false,
+                progressFraction = 0f,
+                progressMessage = "",
+                infoMessage = app.getString(R.string.struct_handoff_ready, shownName)
+            )
+        }
+    }
 
     fun setActiveTab(tab: StructureTab) {
         _uiState.update { it.copy(activeTab = tab, errorMessage = null, infoMessage = null) }
@@ -446,6 +548,7 @@ class StructureManagerViewModel(application: Application) : AndroidViewModel(app
             )
         }
 
+        val conversionStartedAt = System.currentTimeMillis()
         conversionJob?.cancel()
         conversionJob = viewModelScope.launch(Dispatchers.IO) {
             var tempBaseWorld: File? = null
@@ -512,6 +615,18 @@ class StructureManagerViewModel(application: Application) : AndroidViewModel(app
                         lastResult = result,
                         lastOutputFile = outputFile,
                         showResultDialog = true
+                    )
+                }
+                // 产出的 .mcworld 存档写入转换记录（其他非存档产物不入记录）
+                runCatching {
+                    HistoryManager.addArchiveRecord(
+                        worldName = worldName,
+                        kind = TaskKind.STRUCTURE,
+                        durationMs = result.durationMs.takeIf { it > 0 }
+                            ?: (System.currentTimeMillis() - conversionStartedAt),
+                        archiveFile = outputFile,
+                        targetVersion = null,
+                        createdAt = conversionStartedAt
                     )
                 }
             } catch (e: Exception) {

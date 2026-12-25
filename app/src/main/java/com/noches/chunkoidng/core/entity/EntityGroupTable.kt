@@ -1,4 +1,4 @@
-﻿package com.noches.chunkoidng.core.entity
+package com.noches.chunkoidng.core.entity
 
 import br.com.gamemods.nbtmanipulator.NbtByte
 import br.com.gamemods.nbtmanipulator.NbtCompound
@@ -213,6 +213,12 @@ object EntityGroupTable {
             health = 10f
         )
         register("minecraft:frog", extra = "cold_frog,pregnant,temperate_frog,warm_frog", health = 10f)
+        register(
+            "minecraft:frostbite",
+            extra = "adult_frostbite,can_break_doors,convert_to_baby_zombie,convert_to_zombie,frostbite_baby,frostbite_baby_jockey,look_to_start_transformations,melee_mode,mode_switcher,ranged_equipment,ranged_mode,ranged_mode_easy,ranged_mode_hard,ranged_mode_normal,start_zombie_transformation",
+            properties = "minecraft:is_mode_switcher_enabled|bool|False;minecraft:is_ranged_mode|bool|False",
+            health = 24f
+        )
         register("minecraft:ghast", health = 10f)
         register("minecraft:glow_squid", extra = "squid_adult,squid_baby", health = 10f)
         register(
@@ -352,6 +358,8 @@ object EntityGroupTable {
         register("minecraft:sniffer", adult = "pushable,sniffer_adult", extra = "feeling_happy,sniffer_baby,sniffer_pregnant,sniffer_search_and_dig,stand_up", health = 14f)
         register("minecraft:snow_golem", extra = "snowman_sheared", health = 4f)
         register("minecraft:snowball")
+        // 1.26.70 冰球投掷物：组件组由游戏自带（同雪球），空行使 +minecraft:ice_ball 组合法。
+        register("minecraft:ice_ball")
         register("minecraft:spider", extra = "spider_angry,spider_bogged_jockey,spider_hostile,spider_jockey,spider_neutral,spider_parched_jockey,spider_stray_jockey,spider_wither_jockey", health = 16f)
         register("minecraft:splash_potion")
         register("minecraft:squid", extra = "squid_adult,squid_baby", health = 10f)

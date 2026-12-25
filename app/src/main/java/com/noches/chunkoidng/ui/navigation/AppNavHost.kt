@@ -1,8 +1,11 @@
 package com.noches.chunkoidng.ui.navigation
 
-import android.net.Uri
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.util.ExternalLinks
+import com.noches.chunkoidng.core.world.HandoffOrigin
+import com.noches.chunkoidng.core.world.WorldHandoff
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldSource
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -55,17 +58,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
 import com.noches.chunkoidng.ui.components.ChunkoidNavigationBar
 import com.noches.chunkoidng.ui.components.ChunkoidTopAppBar
 import com.noches.chunkoidng.ui.screens.about.AboutScreen
 import com.noches.chunkoidng.ui.screens.decryptor.NetEaseCryptScreen
 import com.noches.chunkoidng.ui.screens.features.FeaturesScreen
+import com.noches.chunkoidng.ui.screens.history.ConversionHistorySheet
 import com.noches.chunkoidng.ui.screens.pruner.DimensionPrunerScreen
 import com.noches.chunkoidng.ui.screens.settings.SettingsScreen
 import com.noches.chunkoidng.ui.screens.tutorial.TutorialScreen
@@ -82,9 +84,23 @@ fun MainAppScaffold(
 
     val navController = rememberNavController()
     var pendingChooserLaunch by remember { mutableStateOf<PendingExternalLaunch?>(null) }
+    var showHistorySheet by remember { mutableStateOf(false) }
 
     fun dispatchExternalRoute(launch: PendingExternalLaunch, targetRoute: String) {
-        if (launch.fileUri != null) {
+        // 历史记录已改为底部弹层：回到功能首页并弹出
+        if (targetRoute == "conversion_history") {
+            navController.navigate(Screen.Features.route) {
+                popUpTo(Screen.Features.route) { inclusive = true }
+                launchSingleTop = true
+            }
+            showHistorySheet = true
+            return
+        }
+        // 存档类投递（压缩包 / SAF 目录 / 路径）统一走存档票据；其余文件（材质包、NBT、MIDI）仍按文件载荷投递
+        val ticket = ExternalIntentRouter.toHandoffTicket(launch, targetRoute)
+        if (ticket != null) {
+            AppNavigationRequests.deliverHandoff(targetRoute, ticket)
+        } else if (launch.fileUri != null) {
             AppNavigationRequests.stageIncomingFile(
                 targetRoute,
                 IncomingFilePayload(
@@ -95,16 +111,16 @@ fun MainAppScaffold(
                 )
             )
         }
-        val navTarget = when {
-            targetRoute == "world_converter" && !launch.handoffPath.isNullOrBlank() ->
-                "world_converter?handoffDir=${Uri.encode(launch.handoffPath)}"
-            targetRoute == "netease_crypt" && !launch.handoffPath.isNullOrBlank() -> {
-                val modeArg = launch.sourceMode?.let { "&sourceMode=${Uri.encode(it)}" } ?: ""
-                "netease_crypt?sourcePath=${Uri.encode(launch.handoffPath)}$modeArg"
-            }
-            else -> targetRoute
+        navController.navigate(targetRoute) {
+            launchSingleTop = true
         }
-        navController.navigate(navTarget) {
+    }
+
+    /** 把缓存存档投递到功能页（历史记录、加解密页跳转等）：先登记票据，再跳转；目标页自行落地。 */
+    fun deliverWorldTo(route: String, ticket: WorldHandoffTicket) {
+        AppNavigationRequests.deliverHandoff(route, ticket)
+        navController.navigate(route) {
+            popUpTo(Screen.Features.route) { inclusive = false }
             launchSingleTop = true
         }
     }
@@ -125,6 +141,9 @@ fun MainAppScaffold(
                 dispatchExternalRoute(launch, route)
             }
         }
+    }
+    LaunchedEffect(Unit) {
+        AppNavigationRequests.openHistory.collect { showHistorySheet = true }
     }
 
     pendingChooserLaunch?.let { chooserLaunch ->
@@ -167,6 +186,9 @@ fun MainAppScaffold(
                     },
                     onOpenTerminal = {
                         navController.navigate("console")
+                    },
+                    onOpenHistory = {
+                        showHistorySheet = true
                     }
                 )
             }
@@ -191,6 +213,12 @@ fun MainAppScaffold(
             SnackbarHost(hostState = snackbarHostState)
         }
     ) { innerPadding ->
+        if (showHistorySheet) {
+            ConversionHistorySheet(
+                onDismiss = { showHistorySheet = false },
+                onSendToTool = { route, ticket -> deliverWorldTo(route, ticket) }
+            )
+        }
         NavHost(
             navController = navController,
             startDestination = startDestination,
@@ -238,57 +266,30 @@ fun MainAppScaffold(
                 )
             }
 
-            composable(
-                route = "world_converter?handoffDir={handoffDir}",
-                arguments = listOf(
-                    navArgument("handoffDir") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    }
-                )
-            ) { backStackEntry ->
-                val handoffDir = backStackEntry.arguments?.getString("handoffDir")
+            composable("world_converter") {
                 com.noches.chunkoidng.ui.screens.converter.WorldConverterScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToHistory = { navController.navigate("conversion_history") },
-                    handoffDir = handoffDir
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 
             composable("dimension_pruner") {
                 DimensionPrunerScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToHistory = { navController.navigate("conversion_history") }
+                    onNavigateBack = { navController.popBackStack() }
                 )
             }
 
-            composable(
-                "netease_crypt?sourcePath={sourcePath}&sourceMode={sourceMode}",
-                arguments = listOf(
-                    navArgument("sourcePath") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    },
-                    navArgument("sourceMode") {
-                        type = NavType.StringType
-                        nullable = true
-                        defaultValue = null
-                    }
-                )
-            ) { entry ->
+            composable("netease_crypt") {
                 NetEaseCryptScreen(
                     onNavigateBack = { navController.popBackStack() },
-                    sourcePath = entry.arguments?.getString("sourcePath"),
-                    sourceMode = entry.arguments?.getString("sourceMode"),
-                    onNavigateToHistory = { navController.navigate("conversion_history") },
                     onNavigateToConverter = { worldDirPath ->
-                        val encoded = Uri.encode(worldDirPath)
-                        navController.navigate("world_converter?handoffDir=$encoded") {
-                            popUpTo(Screen.Features.route) { inclusive = false }
-                            launchSingleTop = true
-                        }
+                        deliverWorldTo(
+                            "world_converter",
+                            WorldHandoffTicket(
+                                requestId = WorldHandoff.newRequestId(),
+                                source = WorldSource.Directory(java.io.File(worldDirPath)),
+                                origin = HandoffOrigin.IN_APP
+                            )
+                        )
                     }
                 )
             }
@@ -314,20 +315,6 @@ fun MainAppScaffold(
             composable("structure_manager") {
                 com.noches.chunkoidng.ui.screens.structure.StructureManagerScreen(
                     onNavigateBack = { navController.popBackStack() }
-                )
-            }
-
-            composable("conversion_history") {
-                com.noches.chunkoidng.ui.screens.history.ConversionHistoryScreen(
-                    onNavigateBack = { navController.popBackStack() },
-                    onNavigateToCrypt = { path, mode ->
-                        navController.navigate(
-                            "netease_crypt?sourcePath=${Uri.encode(path)}&sourceMode=$mode"
-                        ) {
-                            popUpTo(Screen.Features.route) { inclusive = false }
-                            launchSingleTop = true
-                        }
-                    }
                 )
             }
 

@@ -87,6 +87,8 @@ fun NbtEditorScreen(
             viewModel.openFileFromUri(payload.uri)
         }
     }
+    // 外部 Intent / 历史记录投递的存档（压缩包、SAF 目录）统一走存档票据
+    com.noches.chunkoidng.ui.navigation.CollectWorldHandoffs("nbt_editor", viewModel)
 
     val openFileLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocument()
@@ -105,7 +107,13 @@ fun NbtEditorScreen(
             if (file != null) {
                 viewModel.openFile(file)
             } else {
-                viewModel.openFileFromUri(uri)
+                viewModel.acceptHandoff(
+                    com.noches.chunkoidng.core.world.WorldHandoffTicket(
+                        requestId = com.noches.chunkoidng.core.world.WorldHandoff.newRequestId(),
+                        source = com.noches.chunkoidng.core.world.WorldSource.TreeUri(uri),
+                        origin = com.noches.chunkoidng.core.world.HandoffOrigin.IN_APP
+                    )
+                )
             }
         }
     }

@@ -67,6 +67,8 @@ dependencies {
     implementation(libs.androidx.lifecycle.viewmodel.compose)
     implementation(libs.leveldb.api)
     implementation(files("libs/leveldb-1.1.0.jar"))
+    implementation(libs.shizuku.api)
+    implementation(libs.shizuku.provider)
     implementation(libs.guava)
     testImplementation(libs.junit)
     testImplementation("org.json:json:20231013")

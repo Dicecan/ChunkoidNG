@@ -15,7 +15,15 @@ import com.noches.chunkoidng.core.conversion.ConversionConfig
 import com.noches.chunkoidng.core.conversion.ConversionEvent
 import com.noches.chunkoidng.core.conversion.PruningProfile
 import com.noches.chunkoidng.core.world.ArchiveManager
+import com.noches.chunkoidng.core.world.Edition
+import com.noches.chunkoidng.core.world.HandoffOrigin
 import com.noches.chunkoidng.core.world.HistoryManager
+import com.noches.chunkoidng.core.world.TaskKind
+import com.noches.chunkoidng.core.world.WorldHandoff
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldIntakeException
+import com.noches.chunkoidng.core.world.WorldIntakeReceiver
+import com.noches.chunkoidng.core.world.WorldSource
 import com.noches.chunkoidng.core.world.WorldInfo
 import com.noches.chunkoidng.service.ConversionForegroundService
 import kotlinx.coroutines.Dispatchers
@@ -57,13 +65,14 @@ data class PrunerUiState(
     val pruningLogs: List<String> = emptyList(),
     val isExporting: Boolean = false,
     val errorMessage: String? = null,
-    val latestHistoryId: String? = null
+    val latestHistoryId: String? = null,
+    val startTimestamp: Long = 0L
 )
 
-class DimensionPrunerViewModel(application: Application) : AndroidViewModel(application) {
+class DimensionPrunerViewModel(application: Application) : AndroidViewModel(application), WorldIntakeReceiver {
 
     private val archiveManager = ArchiveManager(application)
-    private val historyManager = HistoryManager(application)
+    override val acceptedEditions = setOf(Edition.JAVA, Edition.BEDROCK)
 
     private val _uiState = MutableStateFlow(PrunerUiState())
     val uiState: StateFlow<PrunerUiState> = _uiState.asStateFlow()
@@ -132,21 +141,28 @@ class DimensionPrunerViewModel(application: Application) : AndroidViewModel(appl
                         }
                     }
                     is ConversionEvent.Success -> {
-                        val outputDir = event.outputDir
-                        val prunedSize = calculateDirectorySize(outputDir)
                         val s = _uiState.value
                         val world = s.worldInfo
 
                         var historyId: String? = null
-                        if (world != null) {
-                            historyId = historyManager.addRecord(
-                                worldName = s.overrideWorldName.ifBlank { world.name },
-                                sourcePlatform = world.platform.name,
-                                targetPlatform = getApplication<Application>().getString(R.string.pruner_pruned_version_suffix, world.platform.name),
-                                durationMs = event.durationMs,
-                                icon = world.iconBitmap,
-                                sourceWorldDir = outputDir
-                            )
+                        var prunedSize = 0L
+                        withContext(Dispatchers.IO) {
+                            val outputDir = event.outputDir
+                            prunedSize = calculateDirectorySize(outputDir)
+                            if (world != null) {
+                                historyId = HistoryManager.addRecord(
+                                    worldName = s.overrideWorldName.ifBlank { world.name },
+                                    kind = TaskKind.PRUNE,
+                                    sourceEdition = world.edition,
+                                    targetEdition = world.edition,
+                                    targetVersion = getApplication<Application>().getString(R.string.pruner_pruned_version_suffix, world.platform.name),
+                                    durationMs = event.durationMs,
+                                    sizeBytes = 0L,
+                                    icon = world.iconBitmap,
+                                    outputWorldDir = outputDir,
+                                    createdAt = s.startTimestamp
+                                )
+                            }
                         }
 
                         _uiState.update {
@@ -172,22 +188,43 @@ class DimensionPrunerViewModel(application: Application) : AndroidViewModel(appl
         }
     }
 
-    fun handleArchiveSelected(uri: Uri) {
+    fun handleArchiveSelected(uri: Uri) =
+        stageWorld(WorldSource.ArchiveUri(uri), R.string.pruner_staging_unzipping, R.string.pruner_error_archive_load)
+
+    fun handleFolderSelected(uri: Uri) =
+        stageWorld(WorldSource.TreeUri(uri), R.string.pruner_staging_reading_world, R.string.pruner_error_dir_import)
+
+    override fun acceptHandoff(ticket: WorldHandoffTicket) =
+        stageWorld(ticket.source, R.string.pruner_staging_reading_world, R.string.pruner_error_dir_import)
+
+    private fun stageWorld(source: WorldSource, stagingRes: Int, errorRes: Int) {
         viewModelScope.launch {
             _uiState.update {
                 it.copy(
                     stage = PrunerStage.STAGING,
                     stagingProgress = 0,
-                    stagingMessage = getApplication<Application>().getString(R.string.pruner_staging_unzipping)
+                    stagingMessage = getApplication<Application>().getString(stagingRes)
                 )
             }
 
-            val result = archiveManager.extractArchive(uri) { progress, status ->
+            val result = WorldHandoff.stage(
+                archiveManager,
+                WorldHandoffTicket(WorldHandoff.newRequestId(), source, HandoffOrigin.IN_APP)
+            ) { progress, status ->
                 _uiState.update { it.copy(stagingProgress = progress, stagingMessage = status) }
             }
 
             result.fold(
-                onSuccess = { world ->
+                onSuccess = { staged ->
+                    val world = staged.info
+                    if (world.edition !in acceptedEditions) {
+                        throw WorldIntakeException(
+                            getApplication<Application>().getString(
+                                R.string.handoff_edition_unsupported,
+                                getApplication<Application>().getString(world.edition.nameRes)
+                            )
+                        )
+                    }
                     _uiState.update {
                         it.copy(
                             stage = PrunerStage.CONFIGURE,
@@ -201,44 +238,11 @@ class DimensionPrunerViewModel(application: Application) : AndroidViewModel(appl
                     _uiState.update {
                         it.copy(
                             stage = PrunerStage.ERROR,
-                            errorMessage = getApplication<Application>().getString(R.string.pruner_error_archive_load, error.message)
-                        )
-                    }
-                }
-            )
-        }
-    }
-
-    fun handleFolderSelected(uri: Uri) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    stage = PrunerStage.STAGING,
-                    stagingProgress = 0,
-                    stagingMessage = getApplication<Application>().getString(R.string.pruner_staging_reading_world)
-                )
-            }
-
-            val result = archiveManager.stageTreeUri(uri) { progress, status ->
-                _uiState.update { it.copy(stagingProgress = progress, stagingMessage = status) }
-            }
-
-            result.fold(
-                onSuccess = { world ->
-                    _uiState.update {
-                        it.copy(
-                            stage = PrunerStage.CONFIGURE,
-                            worldInfo = world,
-                            originalSizeBytes = world.sizeBytes,
-                            overrideWorldName = "${world.name}_slim"
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            stage = PrunerStage.ERROR,
-                            errorMessage = getApplication<Application>().getString(R.string.pruner_error_dir_import, error.message)
+                            errorMessage = if (error is WorldIntakeException) {
+                                error.message ?: ""
+                            } else {
+                                getApplication<Application>().getString(errorRes, error.message)
+                            }
                         )
                     }
                 }
@@ -303,6 +307,7 @@ class DimensionPrunerViewModel(application: Application) : AndroidViewModel(appl
             it.copy(
                 stage = PrunerStage.PRUNING,
                 pruningProgress = 0,
+                startTimestamp = System.currentTimeMillis(),
                 pruningStageText = getApplication<Application>().getString(R.string.pruner_stage_starting_engine),
                 pruningLogs = listOf(getApplication<Application>().getString(R.string.pruner_log_starting))
             )
@@ -349,13 +354,14 @@ class DimensionPrunerViewModel(application: Application) : AndroidViewModel(appl
             }
             val isBedrock = _uiState.value.worldInfo?.platform?.isBedrock ?: true
 
-            val result = archiveManager.exportToUri(targetUri, worldName, packAsArchive, isBedrock)
+            val sourceDir = _uiState.value.latestHistoryId?.let { HistoryManager.cachedWorldDir(it) }
+                ?: archiveManager.outputDir
+            val result = archiveManager.exportToUri(targetUri, worldName, sourceDir, packAsArchive, isBedrock)
             _uiState.update { it.copy(isExporting = false) }
             result.onSuccess {
-                _uiState.value.latestHistoryId?.let { id ->
-                    withContext(Dispatchers.IO) {
-                        historyManager.updateExportLocation(id, targetUri.toString())
-                    }
+                val historyId = _uiState.value.latestHistoryId
+                if (historyId != null) {
+                    withContext(Dispatchers.IO) { HistoryManager.updateExportLocation(historyId, targetUri.toString()) }
                 }
                 onDone(true)
             }.onFailure {

@@ -29,7 +29,6 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.FolderZip
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
@@ -85,31 +84,12 @@ import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 fun NetEaseCryptScreen(
     onNavigateBack: () -> Unit,
     onNavigateToConverter: (String) -> Unit,
-    onNavigateToHistory: () -> Unit,
-    sourcePath: String? = null,
-    sourceMode: String? = null,
     viewModel: NetEaseCryptViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    LaunchedEffect(sourcePath, sourceMode) {
-        if (!sourcePath.isNullOrBlank()) {
-            val mode = if (sourceMode.equals("encrypt", ignoreCase = true)) {
-                CryptMode.PASSIVE_ENCRYPT
-            } else {
-                CryptMode.DECRYPT
-            }
-            viewModel.prepareFromLocal(sourcePath, mode)
-        }
-    }
-
-    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
-    LaunchedEffect(stagedFiles["netease_crypt"]?.requestId) {
-        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("netease_crypt")?.let { payload ->
-            viewModel.handleArchiveSelected(payload.uri)
-        }
-    }
+    com.noches.chunkoidng.ui.navigation.CollectWorldHandoffs("netease_crypt", viewModel)
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -157,11 +137,6 @@ fun NetEaseCryptScreen(
                 },
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    ChunkoidTopBarActionButton(
-                        icon = Icons.Outlined.History,
-                        contentDescription = stringResource(R.string.nav_history),
-                        onClick = onNavigateToHistory
-                    )
                     if (uiState.stage == CryptUiStage.COMPLETED || uiState.stage == CryptUiStage.ERROR) {
                         ChunkoidTopBarActionButton(
                             icon = Icons.Outlined.Refresh,

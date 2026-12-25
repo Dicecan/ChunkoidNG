@@ -20,7 +20,16 @@ import com.noches.chunkoidng.core.conversion.PruningProfile
 import com.noches.chunkoidng.core.settings.AppPreferences
 import com.noches.chunkoidng.core.settings.LocaleHelper
 import com.noches.chunkoidng.core.world.ArchiveManager
+import com.noches.chunkoidng.core.world.Edition
+import com.noches.chunkoidng.core.world.HandoffOrigin
 import com.noches.chunkoidng.core.world.HistoryManager
+import com.noches.chunkoidng.core.world.TaskKind
+import com.noches.chunkoidng.core.world.StagedWorld
+import com.noches.chunkoidng.core.world.WorldHandoff
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldIntakeException
+import com.noches.chunkoidng.core.world.WorldIntakeReceiver
+import com.noches.chunkoidng.core.world.WorldSource
 import com.noches.chunkoidng.core.version.MinecraftVersion
 import com.noches.chunkoidng.core.version.VersionMappingTable
 import com.noches.chunkoidng.core.world.Platform
@@ -35,6 +44,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
 import java.io.File
 
 enum class ConverterStage {
@@ -59,6 +69,8 @@ data class ConverterUiState(
     val includeTheEnd: Boolean = true,
     val keepOriginalNbt: Boolean = false,
     val convertEntities: Boolean = true,
+    val compactOutput: Boolean = true,
+    val compactOutputUserSet: Boolean = false,
     val overrideWorldName: String = "",
     val overrideGameMode: String = "DEFAULT",
     val overrideDifficulty: String = "DEFAULT",
@@ -75,11 +87,11 @@ data class ConverterUiState(
     val latestHistoryId: String? = null
 )
 
-class WorldConverterViewModel(application: Application) : AndroidViewModel(application) {
+class WorldConverterViewModel(application: Application) : AndroidViewModel(application), WorldIntakeReceiver {
 
     private val archiveManager = ArchiveManager(application)
-    private val historyManager = HistoryManager(application)
     private val prefs = AppPreferences(application)
+    override val acceptedEditions = setOf(Edition.JAVA, Edition.BEDROCK)
 
     private val _uiState = MutableStateFlow(ConverterUiState())
     val uiState: StateFlow<ConverterUiState> = _uiState.asStateFlow()
@@ -189,13 +201,18 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                         val state = _uiState.value
                         if (state.stage != ConverterStage.CONVERTING) return@collect
                         viewModelScope.launch(Dispatchers.IO) {
-                            val historyId = historyManager.addRecord(
+                            val historyId = HistoryManager.addRecord(
                                 worldName = state.overrideWorldName.ifBlank { state.worldInfo?.name ?: "Unknown" },
-                                sourcePlatform = state.worldInfo?.platform?.displayName ?: "Unknown",
-                                targetPlatform = state.targetFormat.platform.displayName,
-                                durationMs = System.currentTimeMillis() - state.startTimestamp,
+                                kind = TaskKind.CONVERT,
+                                sourceEdition = state.worldInfo?.edition ?: Edition.UNKNOWN,
+                                targetEdition = Edition.fromPlatform(state.targetFormat.platform),
+                                targetVersion = state.targetFormat.displayName.substringAfter(' ', state.targetFormat.displayName),
+                                durationMs = event.durationMs.takeIf { it > 0 }
+                                    ?: (System.currentTimeMillis() - state.startTimestamp),
+                                sizeBytes = 0L,
                                 icon = state.worldInfo?.iconBitmap,
-                                sourceWorldDir = archiveManager.outputDir
+                                outputWorldDir = archiveManager.outputDir,
+                                createdAt = state.startTimestamp
                             )
                             withContext(Dispatchers.Main) {
                                 _uiState.update {
@@ -230,131 +247,91 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         return VersionMappingTable.findEquivalentFormat(parsedVer, targetPlatform)
     }
 
-    fun handleArchiveSelected(uri: Uri) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    stage = ConverterStage.STAGING,
-                    stagingProgress = 0,
-                    stagingMessage = l10n.getString(R.string.converter_staging_archive)
-                )
-            }
+    fun handleArchiveSelected(uri: Uri) =
+        stageWorld(WorldSource.ArchiveUri(uri), R.string.converter_staging_archive, R.string.converter_error_archive_load)
 
-            val result = archiveManager.extractArchive(uri) { progress, status ->
-                _uiState.update { it.copy(stagingProgress = progress, stagingMessage = status) }
-            }
+    fun handleFolderSelected(uri: Uri) =
+        stageWorld(WorldSource.TreeUri(uri), R.string.converter_staging_directory, R.string.converter_error_dir_import)
 
-            result.fold(
-                onSuccess = { world ->
-                    val defaultTarget = resolveSmartTargetFormat(world)
-                    _uiState.update {
-                        it.copy(
-                            stage = ConverterStage.CONFIGURE,
-                            worldInfo = world,
-                            targetFormat = defaultTarget,
-                            overrideWorldName = world.name
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            stage = ConverterStage.ERROR,
-                            errorMessage = l10n.getString(R.string.converter_error_archive_load, error.message ?: "")
-                        )
-                    }
-                }
-            )
-        }
-    }
+    /** 历史记录 / 外部 Intent / 其他功能页投递来的存档票据。 */
+    override fun acceptHandoff(ticket: WorldHandoffTicket) =
+        stageWorld(ticket.source, R.string.converter_staging_directory, R.string.converter_error_dir_import)
 
-    fun handleFolderSelected(uri: Uri) {
-        viewModelScope.launch {
-            _uiState.update {
-                it.copy(
-                    stage = ConverterStage.STAGING,
-                    stagingProgress = 0,
-                    stagingMessage = l10n.getString(R.string.converter_staging_directory)
-                )
-            }
-
-            val result = archiveManager.stageTreeUri(uri) { progress, status ->
-                _uiState.update { it.copy(stagingProgress = progress, stagingMessage = status) }
-            }
-
-            result.fold(
-                onSuccess = { world ->
-                    val defaultTarget = resolveSmartTargetFormat(world)
-                    _uiState.update {
-                        it.copy(
-                            stage = ConverterStage.CONFIGURE,
-                            worldInfo = world,
-                            targetFormat = defaultTarget,
-                            overrideWorldName = world.name
-                        )
-                    }
-                },
-                onFailure = { error ->
-                    _uiState.update {
-                        it.copy(
-                            stage = ConverterStage.ERROR,
-                            errorMessage = l10n.getString(R.string.converter_error_dir_import, error.message ?: "")
-                        )
-                    }
-                }
-            )
-        }
-    }
-
-    fun loadHandoffWorld(dirPath: String) {
+    private fun stageWorld(source: WorldSource, stagingMessageRes: Int, errorRes: Int) {
         if (boundService?.isRunning?.value == true) return
+        // 新导入前清除上一任务的残留状态（如 COMPLETED 成功页）：
+        // 残留的 activeTaskId 会让下方协程与 applyStagedWorld 误以为任务仍在进行而拒绝落地。
+        activeTaskId = null
         handoffSuppressed = true
+        // 清掉服务里已完成任务的残留 id，防止服务重连时 restoreTaskState 把旧成功页复活。
+        boundService?.clearActiveTask()
+        val stagingMessage = l10n.getString(stagingMessageRes)
         if (activeTaskId != null || _uiState.value.stage != ConverterStage.SELECT_SOURCE) {
             activeTaskId = null
             _uiState.value = ConverterUiState(
                 stage = ConverterStage.STAGING,
-                stagingProgress = 50,
-                stagingMessage = l10n.getString(R.string.converter_staging_directory)
+                stagingProgress = 0,
+                stagingMessage = stagingMessage
             )
+        } else {
+            _uiState.update {
+                it.copy(stage = ConverterStage.STAGING, stagingProgress = 0, stagingMessage = stagingMessage)
+            }
         }
         viewModelScope.launch(Dispatchers.IO) {
-            val sourceDir = java.io.File(dirPath)
-            if (!sourceDir.isDirectory || sourceDir.listFiles().isNullOrEmpty()) {
-                withContext(Dispatchers.Main) {
-                    _uiState.update {
-                        it.copy(
-                            stage = ConverterStage.ERROR,
-                            errorMessage = l10n.getString(R.string.converter_error_dir_import, dirPath)
-                        )
-                    }
-                }
-                return@launch
-            }
-            val stagedDir = archiveManager.inputDir
-            if (sourceDir.canonicalPath != stagedDir.canonicalPath) {
-                if (stagedDir.exists()) stagedDir.deleteRecursively()
-                stagedDir.mkdirs()
-                sourceDir.copyRecursively(stagedDir, overwrite = true)
-            }
-            ArchiveManager.flattenWorldDirectory(stagedDir)
-            val world = WorldMetadataReader.inspectWorld(stagedDir)
-            val defaultTarget = resolveSmartTargetFormat(world)
             withContext(Dispatchers.Main) {
                 if (activeTaskId != null) return@withContext
-                if (_uiState.value.stage != ConverterStage.SELECT_SOURCE &&
-                    _uiState.value.stage != ConverterStage.STAGING
-                ) return@withContext
-                _uiState.update {
-                    it.copy(
-                        stage = ConverterStage.CONFIGURE,
-                        worldInfo = world,
-                        targetFormat = defaultTarget,
-                        overrideWorldName = world.name,
-                        errorMessage = null
-                    )
-                }
+                if (_uiState.value.stage != ConverterStage.STAGING) return@withContext
+                stageWorldSafely(source, stagingMessageRes, errorRes)
             }
         }
+    }
+
+    /** 真正的落地：进度写回 UI，成功后进入 CONFIGURE，失败进入 ERROR。 */
+    private suspend fun stageWorldSafely(source: WorldSource, stagingMessageRes: Int, errorRes: Int) {
+        val ticket = WorldHandoffTicket(
+            requestId = WorldHandoff.newRequestId(),
+            source = source,
+            origin = HandoffOrigin.IN_APP
+        )
+        val result = WorldHandoff.stage(archiveManager, ticket) { progress, status ->
+            _uiState.update { it.copy(stagingProgress = progress, stagingMessage = status) }
+        }
+        result.fold(
+            onSuccess = { staged -> applyStagedWorld(staged) },
+            onFailure = { error -> applyStageError(error, errorRes) }
+        )
+    }
+
+    private suspend fun applyStagedWorld(staged: StagedWorld) {
+        val world = staged.info
+        if (world.edition !in acceptedEditions) {
+            throw WorldIntakeException(
+                l10n.getString(R.string.handoff_edition_unsupported, l10n.getString(world.edition.nameRes))
+            )
+        }
+        val defaultTarget = resolveSmartTargetFormat(world)
+        _uiState.update {
+            if (activeTaskId != null) it
+            else it.copy(
+                stage = ConverterStage.CONFIGURE,
+                worldInfo = world,
+                targetFormat = defaultTarget,
+                overrideWorldName = world.name,
+                errorMessage = null
+            )
+        }
+        resolveDefaultCompactOutput()
+    }
+
+    private fun applyStageError(error: Throwable, errorRes: Int) {
+        if (error is CancellationException) throw error
+        val message = if (error is WorldIntakeException) {
+            error.message ?: l10n.getString(errorRes, "")
+        } else {
+            l10n.getString(errorRes, error.message ?: "")
+        }
+        _uiState.update { it.copy(stage = ConverterStage.ERROR, errorMessage = message) }
     }
 
     fun loadPreStagedWorld() {
@@ -374,6 +351,7 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                             overrideWorldName = world.name
                         )
                     }
+                    resolveDefaultCompactOutput()
                 }
             }
         }
@@ -422,6 +400,28 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         _uiState.update { it.copy(convertEntities = convert) }
     }
 
+    fun setCompactOutput(compact: Boolean) {
+        _uiState.update { it.copy(compactOutput = compact, compactOutputUserSet = true) }
+    }
+
+    /**
+     * Chunker 1.22.1 默认启用 LevelDB 压缩整理（enableCompact=true）。
+     * 对解压后体积较大的存档（>=512MB），压缩整理耗时长且收益有限，
+     * 故默认按体积自动选择；用户手动设置过则尊重用户选择。
+     */
+    private fun resolveDefaultCompactOutput() {
+        if (_uiState.value.compactOutputUserSet) return
+        viewModelScope.launch(Dispatchers.IO) {
+            val sizeBytes = archiveManager.inputDir.walkTopDown().filter { it.isFile }.map { it.length() }.sum()
+            val shouldCompact = sizeBytes < COMPACT_AUTO_THRESHOLD_BYTES
+            withContext(Dispatchers.Main) {
+                if (!_uiState.value.compactOutputUserSet) {
+                    _uiState.update { it.copy(compactOutput = shouldCompact) }
+                }
+            }
+        }
+    }
+
     fun setOverrideWorldName(name: String) {
         _uiState.update { it.copy(overrideWorldName = name) }
     }
@@ -458,7 +458,8 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
             overrideWorldName = s.overrideWorldName.ifBlank { null },
             overrideGameMode = s.overrideGameMode,
             overrideDifficulty = s.overrideDifficulty,
-            convertEntities = s.convertEntities
+            convertEntities = s.convertEntities,
+            compactOutput = s.compactOutput
         )
         activeTaskId = config.taskId
         handoffSuppressed = false
@@ -502,16 +503,16 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
         val s = _uiState.value
         val name = s.overrideWorldName.ifBlank { s.worldInfo?.name ?: "Converted_World" }
         val isBedrock = s.targetFormat.platform.isBedrock
+        val sourceDir = s.latestHistoryId?.let { HistoryManager.cachedWorldDir(it) } ?: archiveManager.outputDir
 
         viewModelScope.launch {
             _uiState.update { it.copy(isExporting = true) }
-            val result = archiveManager.exportToUri(targetUri, name, packAsArchive, isBedrock)
+            val result = archiveManager.exportToUri(targetUri, name, sourceDir, packAsArchive, isBedrock)
             _uiState.update { it.copy(isExporting = false) }
             result.onSuccess { exportedUri ->
-                s.latestHistoryId?.let { id ->
-                    withContext(Dispatchers.IO) {
-                        historyManager.updateExportLocation(id, exportedUri.toString())
-                    }
+                val historyId = s.latestHistoryId
+                withContext(Dispatchers.IO) {
+                    historyId?.let { HistoryManager.updateExportLocation(it, exportedUri.toString()) }
                 }
                 _uiState.update { it.copy(exportedUri = exportedUri) }
                 onDone(exportedUri)
@@ -533,7 +534,8 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
                 val importDir = File(app.cacheDir, "import").apply { mkdirs() }
                 importDir.listFiles()?.forEach { it.deleteRecursively() }
                 val zipFile = File(importDir, "$safeName.mcworld")
-                archiveManager.zipDirectoryToFile(archiveManager.outputDir, zipFile)
+                val sourceDir = s.latestHistoryId?.let { HistoryManager.cachedWorldDir(it) } ?: archiveManager.outputDir
+                archiveManager.zipDirectoryToFile(sourceDir, zipFile)
                 val uri = FileProvider.getUriForFile(app, "${app.packageName}.fileprovider", zipFile)
                 val intent = Intent(Intent.ACTION_VIEW).apply {
                     setDataAndType(uri, "application/octet-stream")
@@ -572,5 +574,6 @@ class WorldConverterViewModel(application: Application) : AndroidViewModel(appli
     private companion object {
         const val LOG_FLUSH_INTERVAL_MS = 100L
         const val MAX_UI_LOG_LINES = 500
+        const val COMPACT_AUTO_THRESHOLD_BYTES = 512L * 1024 * 1024
     }
 }
