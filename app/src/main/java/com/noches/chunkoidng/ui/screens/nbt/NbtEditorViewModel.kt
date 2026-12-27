@@ -12,6 +12,12 @@ import com.noches.chunkoidng.core.leveldb.BedrockLevelDbHelper
 import com.noches.chunkoidng.core.leveldb.LevelDbCategory
 import com.noches.chunkoidng.core.leveldb.LevelDbRecord
 import com.noches.chunkoidng.core.nbt.MinecraftSemanticDescriptor
+import com.noches.chunkoidng.core.world.ArchiveManager
+import com.noches.chunkoidng.core.world.Edition
+import com.noches.chunkoidng.core.world.WorldHandoff
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldIntakeReceiver
+import com.noches.chunkoidng.core.world.WorldSource
 import com.noches.chunkoidng.maid.Maid
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -94,7 +100,7 @@ data class NbtEditorUiState(
     val chunkBoxSelectMode: Boolean = false
 )
 
-class NbtEditorViewModel(application: Application) : AndroidViewModel(application) {
+class NbtEditorViewModel(application: Application) : AndroidViewModel(application), WorldIntakeReceiver {
 
     private companion object {
         const val MAX_ARCHIVE_ENTRIES = 100_000
@@ -103,6 +109,9 @@ class NbtEditorViewModel(application: Application) : AndroidViewModel(applicatio
     }
 
     private val appPreferences by lazy { com.noches.chunkoidng.core.settings.AppPreferences(application) }
+    private val archiveManager by lazy { ArchiveManager(application) }
+    /** 存档交接的落地目录；与转换器工作区隔离，避免互相清空。 */
+    private val handoffInputDir = File(application.filesDir, "workspace/nbt_input")
     private val _uiState = MutableStateFlow(NbtEditorUiState())
     val uiState: StateFlow<NbtEditorUiState> = _uiState.asStateFlow()
 
@@ -127,6 +136,46 @@ class NbtEditorViewModel(application: Application) : AndroidViewModel(applicatio
 
     fun clearUserMessage() {
         _uiState.update { it.copy(userMessage = null) }
+    }
+
+    /** NBT 编辑器不处理网易加密的 LevelDB；Java 版默认打开 level.dat，基岩版打开 db/。 */
+    override val acceptedEditions: Set<Edition> = setOf(Edition.JAVA, Edition.BEDROCK)
+
+    override fun acceptHandoff(ticket: WorldHandoffTicket) {
+        if (_uiState.value.isLoading) return
+        val context = getApplication<Application>()
+        _uiState.update {
+            it.copy(isLoading = true, loadingMessage = context.getString(R.string.nbt_loading_load_world), userMessage = null)
+        }
+        viewModelScope.launch {
+            val result = WorldHandoff.stage(archiveManager, ticket, destDir = handoffInputDir) { _, status ->
+                _uiState.update { if (it.isLoading) it.copy(loadingMessage = status) else it }
+            }
+            result.fold(
+                onSuccess = { staged ->
+                    val edition = staged.info.edition
+                    if (edition !in acceptedEditions) {
+                        _uiState.update {
+                            it.copy(
+                                isLoading = false,
+                                userMessage = context.getString(
+                                    R.string.handoff_edition_unsupported,
+                                    context.getString(edition.nameRes)
+                                )
+                            )
+                        }
+                        return@fold
+                    }
+                    val target = if (edition == Edition.JAVA) File(staged.worldDir, "level.dat") else File(staged.worldDir, "db")
+                    openFile(target)
+                },
+                onFailure = { err ->
+                    _uiState.update {
+                        it.copy(isLoading = false, userMessage = "${context.getString(R.string.nbt_load_failed)}: ${err.message ?: err.javaClass.simpleName}")
+                    }
+                }
+            )
+        }
     }
 
     fun openFileFromUri(uri: Uri) {

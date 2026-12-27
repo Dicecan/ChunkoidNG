@@ -242,7 +242,7 @@ fun AboutScreen(
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    DependencyRow("chunker-cli 1.21.0", "The Hive", "MIT License", stringResource(R.string.about_dep_chunker_desc)) {
+                    DependencyRow("chunker-cli 1.22.1", "The Hive", "MIT License", stringResource(R.string.about_dep_chunker_desc)) {
                         openUrl(AboutLinks.CHUNKER)
                     }
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f))
@@ -424,4 +424,3 @@ private fun DependencyRow(
         )
     }
 }
-

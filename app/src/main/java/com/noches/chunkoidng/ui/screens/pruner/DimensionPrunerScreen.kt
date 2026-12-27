@@ -98,18 +98,12 @@ import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 @Composable
 fun DimensionPrunerScreen(
     onNavigateBack: () -> Unit,
-    onNavigateToHistory: () -> Unit,
     viewModel: DimensionPrunerViewModel = viewModel()
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val context = LocalContext.current
 
-    val stagedFiles by com.noches.chunkoidng.ui.navigation.AppNavigationRequests.stagedFilesByRoute.collectAsState()
-    LaunchedEffect(stagedFiles["dimension_pruner"]?.requestId) {
-        com.noches.chunkoidng.ui.navigation.AppNavigationRequests.consumeIncomingFile("dimension_pruner")?.let { payload ->
-            viewModel.handleArchiveSelected(payload.uri)
-        }
-    }
+    com.noches.chunkoidng.ui.navigation.CollectWorldHandoffs("dimension_pruner", viewModel)
 
     val folderLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -144,11 +138,6 @@ fun DimensionPrunerScreen(
                 title = stringResource(R.string.pruner_screen_title),
                 onNavigateBack = onNavigateBack,
                 actions = {
-                    ChunkoidTopBarActionButton(
-                        icon = Icons.Outlined.History,
-                        contentDescription = stringResource(R.string.nav_history),
-                        onClick = onNavigateToHistory
-                    )
                     if (uiState.stage == PrunerStage.CONFIGURE || uiState.stage == PrunerStage.COMPLETED || uiState.stage == PrunerStage.ERROR) {
                         ChunkoidTopBarActionButton(
                             icon = Icons.Outlined.Refresh,

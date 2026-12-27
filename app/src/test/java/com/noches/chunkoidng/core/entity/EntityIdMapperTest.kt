@@ -52,4 +52,23 @@ class EntityIdMapperTest {
         assertNull(EntityIdMapper.toBedrock("botania:doppleganger"))
         assertNull(EntityIdMapper.toBedrock("pixelmon:pikachu"))
     }
+
+    @Test
+    fun testJava264Bedrock12670Entities() {
+        // 26.4/1.26.70 实体差集：frostbite（冻尸）与 ice_ball（冰球投掷物）
+        assertTrue(EntityIdMapper.isVanilla("minecraft:frostbite"))
+        assertEquals("minecraft:frostbite", EntityIdMapper.toJavaId("minecraft:frostbite"))
+        assertEquals("minecraft:frostbite", EntityIdMapper.toBedrock("minecraft:frostbite"))
+        assertTrue(EntityIdMapper.isVanilla("minecraft:ice_ball"))
+        assertEquals("minecraft:ice_ball", EntityIdMapper.toJavaId("minecraft:ice_ball"))
+        assertEquals("minecraft:ice_ball", EntityIdMapper.toBedrock("minecraft:ice_ball"))
+
+        val frostbite = EntityGroupTable.of("minecraft:frostbite")
+        assertNotNull(frostbite)
+        assertTrue(frostbite!!.hasGroup("adult_frostbite"))
+        assertTrue(frostbite.hasGroup("frostbite_baby_jockey"))
+        assertTrue(frostbite.hasProperties())
+        val iceBall = EntityGroupTable.of("minecraft:ice_ball")
+        assertNotNull(iceBall)
+    }
 }

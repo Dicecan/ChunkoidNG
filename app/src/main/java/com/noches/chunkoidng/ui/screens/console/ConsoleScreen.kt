@@ -203,6 +203,7 @@ fun ConsoleScreen(
                 title = stringResource(R.string.console_title),
                 subtitle = "OpenJDK 17 • aarch64 • Chunker CLI",
                 onNavigateBack = onNavigateBack,
+                showHistoryAction = false,
                 actions = {
                     ChunkoidTopBarActionButton(
                         icon = Icons.Outlined.ContentCopy,

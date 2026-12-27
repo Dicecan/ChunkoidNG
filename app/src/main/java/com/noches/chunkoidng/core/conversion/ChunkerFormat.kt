@@ -81,6 +81,8 @@ data class ChunkerFormat(
             ChunkerFormat("BEDROCK_1_13_0", Platform.BEDROCK, "1.13 / 1.12", "Bedrock 1.13.0"),
             ChunkerFormat("BEDROCK_1_12_0", Platform.BEDROCK, "1.13 / 1.12", "Bedrock 1.12.0"),
 
+            ChunkerFormat("BEDROCK_1_26_70", Platform.BEDROCK, "1.26.x", "Bedrock 1.26.70", true),
+            ChunkerFormat("BEDROCK_1_26_60", Platform.BEDROCK, "1.26.x", "Bedrock 1.26.60"),
             ChunkerFormat("BEDROCK_1_26_50", Platform.BEDROCK, "1.26.x", "Bedrock 1.26.50"),
             ChunkerFormat("BEDROCK_1_26_40", Platform.BEDROCK, "1.26.x", "Bedrock 1.26.40"),
             ChunkerFormat("BEDROCK_1_26_30", Platform.BEDROCK, "1.26.x", "Bedrock 1.26.30"),
@@ -155,6 +157,7 @@ data class ChunkerFormat(
             ChunkerFormat("JAVA_1_9_3", Platform.JAVA, "1.11 - 1.8", "Java 1.9.3"),
             ChunkerFormat("JAVA_1_8_8", Platform.JAVA, "1.11 - 1.8", "Java 1.8.8", true),
 
+            ChunkerFormat("JAVA_26_4", Platform.JAVA, "26.x", "Java 26.4", true),
             ChunkerFormat("JAVA_26_3", Platform.JAVA, "26.x", "Java 26.3"),
             ChunkerFormat("JAVA_26_2", Platform.JAVA, "26.x", "Java 26.2"),
             ChunkerFormat("JAVA_26_1", Platform.JAVA, "26.x", "Java 26.1")

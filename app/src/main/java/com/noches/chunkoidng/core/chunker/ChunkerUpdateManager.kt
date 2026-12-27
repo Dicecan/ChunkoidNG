@@ -44,8 +44,9 @@ sealed interface ChunkerUpdateStatus {
 object ChunkerUpdateManager {
     private const val PREFS_NAME = "chunker_engine_prefs"
     private const val KEY_INSTALLED_VERSION = "installed_chunker_version"
+    private const val KEY_BUNDLED_VERSION = "bundled_chunker_version"
     private const val KEY_DYNAMIC_FORMATS = "dynamic_formats_json"
-    private const val DEFAULT_VERSION = "1.21.0"
+    private const val DEFAULT_VERSION = "1.22.1"
     private const val GITHUB_API_URL = "https://api.github.com/repos/HiveGamesOSS/Chunker/releases"
     private const val GITHUB_MIRROR_URL = "https://ghproxy.net/https://api.github.com/repos/HiveGamesOSS/Chunker/releases"
 
@@ -58,6 +59,16 @@ object ChunkerUpdateManager {
     }
 
     fun init(context: Context) {
+        val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+        prefs.edit().putString(KEY_BUNDLED_VERSION, DEFAULT_VERSION).apply()
+        // A version record older than the bundled engine means the runtime
+        // cli.jar predates this APK; drop the record so the bundled jar is
+        // re-copied on next ensureCliJar() and the update check compares
+        // against the bundled version.
+        val installed = prefs.getString(KEY_INSTALLED_VERSION, null)
+        if (installed != null && isNewerVersion(DEFAULT_VERSION, installed)) {
+            prefs.edit().remove(KEY_INSTALLED_VERSION).apply()
+        }
         loadPersistedDynamicFormats(context)
     }
 

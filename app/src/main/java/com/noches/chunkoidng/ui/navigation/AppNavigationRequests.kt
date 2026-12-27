@@ -1,5 +1,6 @@
 package com.noches.chunkoidng.ui.navigation
 
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
@@ -39,5 +40,28 @@ object AppNavigationRequests {
         val payload = _stagedFiles.value[route] ?: return null
         _stagedFiles.update { it - route }
         return payload
+    }
+
+    // 存档交接票据，同样按路由分桶。投递方只登记，目标页收到后自行落地（WorldHandoff.stage）。
+    private val _pendingHandoffs = MutableStateFlow<Map<String, WorldHandoffTicket>>(emptyMap())
+    val pendingHandoffs = _pendingHandoffs.asStateFlow()
+
+    fun deliverHandoff(route: String, ticket: WorldHandoffTicket) {
+        _pendingHandoffs.update { it + (route to ticket) }
+    }
+
+    /** 取出并清除某路由的存档票据。 */
+    fun consumeHandoff(route: String): WorldHandoffTicket? {
+        val ticket = _pendingHandoffs.value[route] ?: return null
+        _pendingHandoffs.update { it - route }
+        return ticket
+    }
+
+    // 打开全局转换记录面板（Emit 侧：各功能页 / 外部路由 history；Collect 侧：MainAppScaffold）。
+    private val _openHistory = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val openHistory = _openHistory.asSharedFlow()
+
+    fun requestOpenHistory() {
+        _openHistory.tryEmit(Unit)
     }
 }

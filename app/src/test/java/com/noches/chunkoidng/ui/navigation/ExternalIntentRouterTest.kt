@@ -1,8 +1,12 @@
 package com.noches.chunkoidng.ui.navigation
 
+import com.noches.chunkoidng.core.world.HandoffOrigin
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldSource
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
+import java.io.File
 
 class ExternalIntentRouterTest {
     @Test
@@ -16,8 +20,47 @@ class ExternalIntentRouterTest {
         assertEquals("midi_converter", ExternalIntentRouter.resolveRouteAlias("midi"))
         assertEquals("console", ExternalIntentRouter.resolveRouteAlias("terminal"))
         assertEquals("conversion_history", ExternalIntentRouter.resolveRouteAlias("history"))
+        assertEquals("structure_manager", ExternalIntentRouter.resolveRouteAlias("schematic"))
+        assertEquals("structure_manager", ExternalIntentRouter.resolveRouteAlias("STRUCTURE"))
         assertNull(ExternalIntentRouter.resolveRouteAlias("   "))
         assertNull(ExternalIntentRouter.resolveRouteAlias("unknown_tool"))
+    }
+
+    @Test
+    fun `hintFromMode only recognises crypt modes`() {
+        assertEquals(WorldHandoffTicket.Hint.CRYPT_ENCRYPT, ExternalIntentRouter.hintFromMode("Encrypt"))
+        assertEquals(WorldHandoffTicket.Hint.CRYPT_DECRYPT, ExternalIntentRouter.hintFromMode(" decrypt "))
+        assertNull(ExternalIntentRouter.hintFromMode(null))
+        assertNull(ExternalIntentRouter.hintFromMode("prune"))
+    }
+
+    @Test
+    fun `directory handoff becomes a ticket only for world intake routes`() {
+        val launch = PendingExternalLaunch(
+            requestId = 7L,
+            worldSource = WorldSource.Directory(File("/tmp/world")),
+            fileName = "world"
+        )
+        val ticket = ExternalIntentRouter.toHandoffTicket(launch, "dimension_pruner")
+        assertEquals(
+            WorldHandoffTicket(
+                requestId = 7L,
+                source = WorldSource.Directory(File("/tmp/world")),
+                origin = HandoffOrigin.EXTERNAL_INTENT,
+                displayName = "world"
+            ),
+            ticket
+        )
+        // 非存档接收页：不能把目录当成文件载荷，也不生成票据
+        assertNull(ExternalIntentRouter.resolveWorldSource(launch, "pack_converter"))
+        assertNull(ExternalIntentRouter.resolveWorldSource(launch, null))
+        // 没有文件也没有目录：不是存档交接
+        assertNull(
+            ExternalIntentRouter.resolveWorldSource(
+                PendingExternalLaunch(fileName = "a.zip"),
+                "world_converter"
+            )
+        )
     }
 
     @Test

@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Terminal
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,7 +40,8 @@ fun ChunkoidTopAppBar(
     currentScreen: Screen,
     scrollBehavior: TopAppBarScrollBehavior? = null,
     onOpenWiki: () -> Unit = {},
-    onOpenTerminal: () -> Unit = {}
+    onOpenTerminal: () -> Unit = {},
+    onOpenHistory: () -> Unit = {}
 ) {
     MediumTopAppBar(
         title = {
@@ -90,6 +92,21 @@ fun ChunkoidTopAppBar(
         },
         actions = {
             if (currentScreen == Screen.Features) {
+                FilledTonalIconButton(
+                    onClick = onOpenHistory,
+                    colors = IconButtonDefaults.filledTonalIconButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ),
+                    modifier = Modifier.size(36.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.History,
+                        contentDescription = stringResource(R.string.nav_history),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(4.dp))
                 FilledTonalIconButton(
                     onClick = onOpenTerminal,
                     colors = IconButtonDefaults.filledTonalIconButtonColors(

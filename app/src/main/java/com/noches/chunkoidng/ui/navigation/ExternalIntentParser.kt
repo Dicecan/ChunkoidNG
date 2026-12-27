@@ -3,8 +3,14 @@ package com.noches.chunkoidng.ui.navigation
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import android.provider.OpenableColumns
 import androidx.core.content.IntentCompat
+import com.noches.chunkoidng.core.world.HandoffOrigin
+import com.noches.chunkoidng.core.world.WorldHandoff
+import com.noches.chunkoidng.core.world.WorldHandoffTicket
+import com.noches.chunkoidng.core.world.WorldSource
+import java.io.File
 
 sealed interface FileRouteDecision {
     data class Direct(val route: String) : FileRouteDecision
@@ -18,11 +24,18 @@ data class IncomingFilePayload(
     val sizeBytes: Long
 )
 
+/**
+ * 外部入口带来的启动请求。
+ *
+ * - [route] 为空且 [needsToolChooser] 为 true：需要先让用户选择工具（未识别的 zip / 匿名分享）。
+ * - [worldSource] 非空：这是一次存档交接（deep link 的 path 参数 / extra 中的目录），投递到目标页的 [WorldIntakeReceiver]。
+ * - [fileUri] 非空：一个外部文件。目标页是存档类工具（或文件是 .mcworld/.zip/目录）时同样转为存档交接，否则作为单文件暂存。
+ */
 data class PendingExternalLaunch(
-    val requestId: Long = System.nanoTime(),
+    val requestId: Long = WorldHandoff.newRequestId(),
     val route: String? = null,
-    val handoffPath: String? = null,
-    val sourceMode: String? = null,
+    val worldSource: WorldSource? = null,
+    val hint: WorldHandoffTicket.Hint? = null,
     val fileUri: Uri? = null,
     val fileName: String? = null,
     val fileSizeBytes: Long = 0L,
@@ -40,6 +53,14 @@ object ExternalIntentRouter {
     const val EXTRA_HANDOFF_DIR = "handoff_dir"
     const val EXTRA_FILE_URI = "uri"
     const val EXTRA_MODE = "mode"
+
+    /** 接收"存档"（而非单个文件）的功能页路由；投递到这些路由的压缩包 / 目录会转成存档票据。 */
+    val WORLD_INTAKE_ROUTES = setOf("world_converter", "netease_crypt", "dimension_pruner", "nbt_editor", "structure_manager")
+
+    /** 只接收存档、不接收单文件的功能页：任何外来文件都按存档尝试。 */
+    private val WORLD_ONLY_ROUTES = setOf("world_converter", "netease_crypt", "dimension_pruner")
+
+    private val WORLD_ARCHIVE_EXTENSIONS = listOf(".mcworld", ".mctemplate", ".zip")
 
     private val ROUTE_ALIASES = mapOf(
         "converter" to "world_converter",
@@ -73,6 +94,40 @@ object ExternalIntentRouter {
     fun resolveRouteAlias(raw: String?): String? {
         val normalized = raw?.trim()?.lowercase()?.takeIf { it.isNotEmpty() } ?: return null
         return ROUTE_ALIASES[normalized]
+    }
+
+    fun hintFromMode(mode: String?): WorldHandoffTicket.Hint? = when (mode?.trim()?.lowercase()) {
+        "encrypt" -> WorldHandoffTicket.Hint.CRYPT_ENCRYPT
+        "decrypt" -> WorldHandoffTicket.Hint.CRYPT_DECRYPT
+        else -> null
+    }
+
+    /**
+     * 判断这次启动请求对目标页 [targetRoute] 而言是不是一次存档交接；是则返回对应的来源，否则返回 null（走单文件暂存）。
+     */
+    fun resolveWorldSource(launch: PendingExternalLaunch, targetRoute: String?): WorldSource? {
+        if (targetRoute !in WORLD_INTAKE_ROUTES) return null
+        launch.worldSource?.let { return it }
+        val uri = launch.fileUri ?: return null
+        val isTree = DocumentsContract.isTreeUri(uri)
+        val looksLikeArchive = WORLD_ARCHIVE_EXTENSIONS.any { launch.fileName?.lowercase()?.endsWith(it) == true }
+        return when {
+            isTree -> WorldSource.TreeUri(uri)
+            looksLikeArchive || targetRoute in WORLD_ONLY_ROUTES -> WorldSource.ArchiveUri(uri)
+            else -> null
+        }
+    }
+
+    /** 把启动请求转换为投递给 [targetRoute] 的存档票据；不是存档交接时返回 null。 */
+    fun toHandoffTicket(launch: PendingExternalLaunch, targetRoute: String?): WorldHandoffTicket? {
+        val source = resolveWorldSource(launch, targetRoute) ?: return null
+        return WorldHandoffTicket(
+            requestId = launch.requestId,
+            source = source,
+            origin = HandoffOrigin.EXTERNAL_INTENT,
+            displayName = launch.fileName,
+            hint = launch.hint
+        )
     }
 
     fun resolveToolForFile(fileName: String?, mimeType: String?): FileRouteDecision {
@@ -122,8 +177,8 @@ object ExternalIntentRouter {
             val meta = uriParam?.let { queryFileMeta(context, it) }
             return PendingExternalLaunch(
                 route = route,
-                handoffPath = pathParam,
-                sourceMode = modeParam,
+                worldSource = pathParam?.let { WorldSource.Directory(File(it)) },
+                hint = hintFromMode(modeParam),
                 fileUri = uriParam,
                 fileName = meta?.first,
                 fileSizeBytes = meta?.second ?: 0L,
@@ -150,8 +205,8 @@ object ExternalIntentRouter {
                 ?: if (explicitPath != null) "world_converter" else Screen.Features.route
             return PendingExternalLaunch(
                 route = resolvedRoute,
-                handoffPath = explicitPath,
-                sourceMode = explicitMode,
+                worldSource = explicitPath?.let { WorldSource.Directory(File(it)) },
+                hint = hintFromMode(explicitMode),
                 fileUri = incomingUri,
                 fileName = meta?.first,
                 fileSizeBytes = meta?.second ?: 0L,

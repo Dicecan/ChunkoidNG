@@ -134,7 +134,7 @@ class JavaRuntimeEnvironment(private val context: Context) {
 
     fun ensureCliJar(): Boolean {
         val targetFile = File(context.filesDir, "cli.jar")
-        if (targetFile.exists() && targetFile.length() > 1024 * 1024) {
+        if (targetFile.exists() && targetFile.length() > 1024 * 1024 && !isRuntimeJarStale()) {
             return true
         }
 
@@ -157,5 +157,32 @@ class JavaRuntimeEnvironment(private val context: Context) {
             Log.e(TAG, "Failed to copy cli.jar from assets", e)
             false
         }
+    }
+
+    /**
+     * True when the runtime cli.jar was installed by an engine older than the
+     * one bundled in this APK (e.g. app updated with a new bundled Chunker).
+     * A manually downloaded version >= bundled version is never stale.
+     */
+    private fun isRuntimeJarStale(): Boolean {
+        return try {
+            val prefs = context.getSharedPreferences("chunker_engine_prefs", Context.MODE_PRIVATE)
+            val installed = prefs.getString("installed_chunker_version", null) ?: return false
+            val bundled = prefs.getString("bundled_chunker_version", null) ?: return false
+            compareVersions(installed, bundled) < 0
+        } catch (e: Exception) {
+            false
+        }
+    }
+
+    private fun compareVersions(a: String, b: String): Int {
+        val pa = a.split('.').map { it.toIntOrNull() ?: 0 }
+        val pb = b.split('.').map { it.toIntOrNull() ?: 0 }
+        for (i in 0 until maxOf(pa.size, pb.size)) {
+            val va = pa.getOrElse(i) { 0 }
+            val vb = pb.getOrElse(i) { 0 }
+            if (va != vb) return va - vb
+        }
+        return 0
     }
 }

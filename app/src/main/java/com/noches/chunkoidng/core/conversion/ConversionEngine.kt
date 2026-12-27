@@ -128,6 +128,12 @@ class ConversionEngine(
             cliArgs.add(worldSettingsJson)
         }
 
+        val converterSettingsJson = config.buildConverterSettingsJson()
+        if (converterSettingsJson != null) {
+            cliArgs.add("-c")
+            cliArgs.add(converterSettingsJson)
+        }
+
         val isInputJava = File(config.inputDir, "region").isDirectory ||
                 File(config.inputDir, "entities").isDirectory ||
                 File(config.inputDir, "dimensions").isDirectory
@@ -267,7 +273,10 @@ class ConversionEngine(
                     emit(ConversionEvent.Progress(config.taskId, 88, l10n.getString(R.string.engine_status_writing_target), trimmedLine))
                 } else if (line.contains("Compacting", ignoreCase = true)) {
                     if (lastPercent < 90) lastPercent = 90
-                    emit(ConversionEvent.Progress(config.taskId, 90, l10n.getString(R.string.engine_status_finishing_output), trimmedLine))
+                    emit(ConversionEvent.Progress(config.taskId, 90, l10n.getString(R.string.engine_status_compacting), trimmedLine))
+                } else if (line.contains("Finished compacting", ignoreCase = true)) {
+                    lastPercent = 92
+                    emit(ConversionEvent.Progress(config.taskId, 92, l10n.getString(R.string.engine_status_finishing_output), trimmedLine))
                 } else if (line.contains("Finished converting", ignoreCase = true) || line.contains("Conversion complete", ignoreCase = true)) {
                     lastPercent = 92
                     emit(ConversionEvent.Progress(config.taskId, 92, l10n.getString(R.string.engine_status_finishing_output), trimmedLine))
