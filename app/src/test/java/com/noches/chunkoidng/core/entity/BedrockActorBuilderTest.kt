@@ -139,4 +139,29 @@ class BedrockActorBuilderTest {
         val actor = BedrockActorBuilder.build(modEntity, uniqueId = 5005L)
         assertNull(actor)
     }
+
+    @Test
+    fun testFrostbiteAndIceBallConversion() {
+        val javaFrostbite = NbtCompound()
+        javaFrostbite["id"] = NbtString("minecraft:frostbite")
+        javaFrostbite["Health"] = NbtFloat(24f)
+
+        val frostbiteActor = BedrockActorBuilder.build(javaFrostbite, uniqueId = 6006L)
+        assertNotNull(frostbiteActor)
+        assertEquals("minecraft:frostbite", frostbiteActor!!.getNullableString("identifier"))
+        assertEquals(6006L, frostbiteActor.getNullableLong("UniqueID"))
+        val frostbiteDefs = frostbiteActor.getNullableStringList("definitions")
+        assertNotNull(frostbiteDefs)
+        assertTrue(frostbiteDefs!!.any { it.value == "+minecraft:frostbite" })
+
+        val javaIceBall = NbtCompound()
+        javaIceBall["id"] = NbtString("minecraft:ice_ball")
+
+        val iceBallActor = BedrockActorBuilder.build(javaIceBall, uniqueId = 6007L)
+        assertNotNull(iceBallActor)
+        assertEquals("minecraft:ice_ball", iceBallActor!!.getNullableString("identifier"))
+        val iceBallDefs = iceBallActor.getNullableStringList("definitions")
+        assertNotNull(iceBallDefs)
+        assertTrue(iceBallDefs!!.any { it.value == "+minecraft:ice_ball" })
+    }
 }

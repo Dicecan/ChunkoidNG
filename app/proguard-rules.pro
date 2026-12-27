@@ -26,3 +26,7 @@
 -keep class com.google.common.cache.** { *; }
 -dontwarn com.google.common.cache.**
 -keepclassmembers class com.google.common.cache.** { *; }
+
+# Shizuku (reflection access to Shizuku.newProcess & AIDL binder classes)
+-keep class rikka.shizuku.** { *; }
+-dontwarn rikka.shizuku.**

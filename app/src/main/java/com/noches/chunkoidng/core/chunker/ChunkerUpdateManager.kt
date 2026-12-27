@@ -42,11 +42,12 @@ sealed interface ChunkerUpdateStatus {
 }
 
 object ChunkerUpdateManager {
-    private const val PREFS_NAME = "chunker_engine_prefs"
-    private const val KEY_INSTALLED_VERSION = "installed_chunker_version"
-    private const val KEY_BUNDLED_VERSION = "bundled_chunker_version"
+    const val PREFS_NAME = "chunker_engine_prefs"
+    const val KEY_INSTALLED_VERSION = "installed_chunker_version"
+    const val KEY_BUNDLED_VERSION = "bundled_chunker_version"
+    const val KEY_COPIED_BUNDLED_VERSION = "copied_bundled_chunker_version"
     private const val KEY_DYNAMIC_FORMATS = "dynamic_formats_json"
-    private const val DEFAULT_VERSION = "1.22.1"
+    const val DEFAULT_VERSION = "1.22.1"
     private const val GITHUB_API_URL = "https://api.github.com/repos/HiveGamesOSS/Chunker/releases"
     private const val GITHUB_MIRROR_URL = "https://ghproxy.net/https://api.github.com/repos/HiveGamesOSS/Chunker/releases"
 
@@ -206,7 +207,10 @@ object ChunkerUpdateManager {
             cleanupTempFiles(context)
 
             val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-            prefs.edit().putString(KEY_INSTALLED_VERSION, info.version).apply()
+            prefs.edit()
+                .putString(KEY_INSTALLED_VERSION, info.version)
+                .putString(KEY_COPIED_BUNDLED_VERSION, DEFAULT_VERSION)
+                .apply()
 
             if (info.newlySupportedVersions.isNotEmpty()) {
                 ChunkerFormat.registerDynamicFormats(info.newlySupportedVersions)

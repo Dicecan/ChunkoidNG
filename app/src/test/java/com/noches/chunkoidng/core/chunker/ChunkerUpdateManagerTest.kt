@@ -1,11 +1,56 @@
 package com.noches.chunkoidng.core.chunker
 
 import com.noches.chunkoidng.core.conversion.ChunkerFormat
+import com.noches.chunkoidng.core.runtime.JavaRuntimeEnvironment
 import com.noches.chunkoidng.core.world.Platform
 import org.junit.Assert.*
 import org.junit.Test
 
 class ChunkerUpdateManagerTest {
+
+    @Test
+    fun testCliJarStaleDetectionOnUpgrade() {
+        assertTrue(
+            "Pre-existing cli.jar with no copied version marker must be refreshed",
+            JavaRuntimeEnvironment.isJarStale(
+                installedVersion = null,
+                copiedBundledVersion = null,
+                bundledVersion = "1.22.1"
+            )
+        )
+        assertTrue(
+            "Older copied bundled cli.jar must be refreshed after APK upgrade",
+            JavaRuntimeEnvironment.isJarStale(
+                installedVersion = null,
+                copiedBundledVersion = "1.21.0",
+                bundledVersion = "1.22.1"
+            )
+        )
+        assertFalse(
+            "Current copied bundled cli.jar should not be recopied",
+            JavaRuntimeEnvironment.isJarStale(
+                installedVersion = null,
+                copiedBundledVersion = "1.22.1",
+                bundledVersion = "1.22.1"
+            )
+        )
+        assertFalse(
+            "Newer manually installed cli.jar must be preserved over bundled jar",
+            JavaRuntimeEnvironment.isJarStale(
+                installedVersion = "1.23.0",
+                copiedBundledVersion = "1.22.1",
+                bundledVersion = "1.22.1"
+            )
+        )
+        assertTrue(
+            "Older manually installed cli.jar must be replaced by newer bundled jar",
+            JavaRuntimeEnvironment.isJarStale(
+                installedVersion = "1.20.0",
+                copiedBundledVersion = "1.20.0",
+                bundledVersion = "1.22.1"
+            )
+        )
+    }
 
     @Test
     fun testVersionComparison() {

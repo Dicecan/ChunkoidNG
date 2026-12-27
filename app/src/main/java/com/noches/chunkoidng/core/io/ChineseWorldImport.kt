@@ -129,17 +129,33 @@ object ChineseWorldImport {
      * @return needsActivation——true 时必须先经用户确认结构性变更再调 [performMigration]
      */
     @Throws(IOException::class)
-    fun prepare(worldDir: File, displayName: String, hostName: String): Boolean {
+    fun inspectHost(worldDir: File, hostFolder: String): Boolean {
         if (!File(worldDir, "level.dat").isFile || !File(worldDir, "db").isDirectory) {
             throw IOException("not a valid bedrock world directory (missing level.dat or db/)")
         }
-        val name = cleanDisplayName(displayName).ifEmpty { cleanDisplayName(hostName) }
+        val target = File(chineseWorldsDirectory(), hostFolder).absolutePath
+        shellStep(
+            "verify host world",
+            "test -d " + ShizukuShell.quote(target) +
+                " && test -f " + ShizukuShell.quote(target + "/level.dat")
+        )
+        val identity = statIdentity(chineseWorldsDirectory().absolutePath)
+        return identity[0] != SHELL_UID && identity[1] != EXT_DATA_RW_GID
+    }
+
+    @Throws(IOException::class)
+    fun prepare(worldDir: File, displayName: String, hostFolder: String): Boolean {
+        if (!File(worldDir, "level.dat").isFile || !File(worldDir, "db").isDirectory) {
+            throw IOException("not a valid bedrock world directory (missing level.dat or db/)")
+        }
+        val name = cleanDisplayName(displayName).ifEmpty { cleanDisplayName(hostFolder) }
         if (name.isNotEmpty()) {
             File(worldDir, LEVEL_NAME).writeText(name, Charsets.UTF_8)
         }
         shellStep("force-stop game", "am force-stop $CHINESE_PACKAGE")
-        val target = File(chineseWorldsDirectory(), hostName).absolutePath
-        shellStep("verify host world", 
+        val target = File(chineseWorldsDirectory(), hostFolder).absolutePath
+        shellStep(
+            "verify host world",
             "test -d " + ShizukuShell.quote(target) +
                 " && test -f " + ShizukuShell.quote(target + "/level.dat")
         )
@@ -241,7 +257,9 @@ object ChineseWorldImport {
     /** 把 .bak 拷到本应用 cache（变成 shell 可读的稳定位置）再打包为 zip。 */
     @Throws(IOException::class)
     suspend fun zipWorldBackup(context: Context, worldBak: String, displayName: String, zipTarget: File) {
-        val staging = File(context.cacheDir, ".backup-" + System.nanoTime())
+        val baseDir = context.externalCacheDir ?: context.getExternalFilesDir(null)
+            ?: throw IOException("external storage unavailable for backup staging")
+        val staging = File(baseDir, "backup_stage_" + System.nanoTime())
         try {
             if (!staging.mkdirs()) throw IOException("cannot create backup staging directory")
             val copied = File(staging, "world")

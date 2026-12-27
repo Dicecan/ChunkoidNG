@@ -40,6 +40,7 @@ class JavaRuntimeEnvironment(private val context: Context) {
 
         if (isRootfsReady()) {
             Log.d(TAG, "RootFS is already extracted and valid.")
+            ensureCliJar()
             emit(100)
             return@flow
         }
@@ -152,37 +153,76 @@ class JavaRuntimeEnvironment(private val context: Context) {
                 }
             }
             if (targetFile.exists()) targetFile.delete()
-            tempFile.renameTo(targetFile)
+            val renamed = tempFile.renameTo(targetFile)
+            if (renamed) {
+                markBundledJarCopied()
+            }
+            renamed
         } catch (e: Exception) {
             Log.e(TAG, "Failed to copy cli.jar from assets", e)
             false
         }
     }
 
-    /**
-     * True when the runtime cli.jar was installed by an engine older than the
-     * one bundled in this APK (e.g. app updated with a new bundled Chunker).
-     * A manually downloaded version >= bundled version is never stale.
-     */
+    private fun markBundledJarCopied() {
+        try {
+            val prefs = context.getSharedPreferences(
+                com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val bundled = com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.DEFAULT_VERSION
+            val installed = prefs.getString(
+                com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.KEY_INSTALLED_VERSION,
+                null
+            )
+            prefs.edit().apply {
+                putString(com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.KEY_COPIED_BUNDLED_VERSION, bundled)
+                if (!installed.isNullOrBlank() && compareVersions(installed, bundled) < 0) {
+                    remove(com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.KEY_INSTALLED_VERSION)
+                }
+            }.apply()
+        } catch (_: Exception) {
+        }
+    }
+
     private fun isRuntimeJarStale(): Boolean {
         return try {
-            val prefs = context.getSharedPreferences("chunker_engine_prefs", Context.MODE_PRIVATE)
-            val installed = prefs.getString("installed_chunker_version", null) ?: return false
-            val bundled = prefs.getString("bundled_chunker_version", null) ?: return false
-            compareVersions(installed, bundled) < 0
-        } catch (e: Exception) {
+            val prefs = context.getSharedPreferences(
+                com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.PREFS_NAME,
+                Context.MODE_PRIVATE
+            )
+            val installed = prefs.getString(com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.KEY_INSTALLED_VERSION, null)
+            val copied = prefs.getString(com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.KEY_COPIED_BUNDLED_VERSION, null)
+            val bundled = com.noches.chunkoidng.core.chunker.ChunkerUpdateManager.DEFAULT_VERSION
+            isJarStale(installed, copied, bundled)
+        } catch (_: Exception) {
             false
         }
     }
 
-    private fun compareVersions(a: String, b: String): Int {
-        val pa = a.split('.').map { it.toIntOrNull() ?: 0 }
-        val pb = b.split('.').map { it.toIntOrNull() ?: 0 }
-        for (i in 0 until maxOf(pa.size, pb.size)) {
-            val va = pa.getOrElse(i) { 0 }
-            val vb = pb.getOrElse(i) { 0 }
-            if (va != vb) return va - vb
+    companion object {
+        internal fun isJarStale(
+            installedVersion: String?,
+            copiedBundledVersion: String?,
+            bundledVersion: String?
+        ): Boolean {
+            if (bundledVersion.isNullOrBlank()) return false
+            if (!installedVersion.isNullOrBlank()) {
+                return compareVersions(installedVersion, bundledVersion) < 0
+            }
+            if (copiedBundledVersion.isNullOrBlank()) return true
+            return compareVersions(copiedBundledVersion, bundledVersion) < 0
         }
-        return 0
+
+        internal fun compareVersions(a: String, b: String): Int {
+            val pa = a.split('-', '_')[0].split('.').map { it.toIntOrNull() ?: 0 }
+            val pb = b.split('-', '_')[0].split('.').map { it.toIntOrNull() ?: 0 }
+            for (i in 0 until maxOf(pa.size, pb.size)) {
+                val va = pa.getOrElse(i) { 0 }
+                val vb = pb.getOrElse(i) { 0 }
+                if (va != vb) return va - vb
+            }
+            return 0
+        }
     }
 }

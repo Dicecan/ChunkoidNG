@@ -616,7 +616,11 @@ private fun ConfigureView(
                                 }
                             }
 
-                            val isCompactSupported = targetFormat.platform == Platform.BEDROCK
+                            val isCompactSupported = if (targetFormat == ChunkerFormat.FORMAT_INPUT) {
+                                worldInfo?.platform == Platform.BEDROCK
+                            } else {
+                                targetFormat.platform == Platform.BEDROCK
+                            }
                             if (isCompactSupported) {
                                 HorizontalDivider(modifier = Modifier.padding(vertical = 4.dp), color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
 

@@ -2,8 +2,10 @@ package com.noches.chunkoidng.ui.screens.history
 
 import android.text.format.DateFormat
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -12,8 +14,6 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,15 +24,17 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material.icons.automirrored.outlined.Send
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.Computer
-import androidx.compose.material.icons.outlined.Smartphone
+import androidx.compose.material.icons.outlined.ContentCopy
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
@@ -40,8 +42,7 @@ import androidx.compose.material.icons.outlined.Folder
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LockOpen
-import androidx.compose.material.icons.automirrored.outlined.OpenInNew
-import androidx.compose.material.icons.automirrored.outlined.Send
+import androidx.compose.material.icons.outlined.Smartphone
 import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -76,6 +77,9 @@ import androidx.compose.ui.unit.sp
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.world.ConversionHistoryRecord
 import com.noches.chunkoidng.core.world.Edition
+import com.noches.chunkoidng.ui.components.Md3eStatusBadge
+import com.noches.chunkoidng.ui.theme.ExpressiveShapes
+import com.noches.chunkoidng.ui.theme.SquircleIconShape
 import java.util.Date
 
 /** 详情里可以展开的操作分组（同一时间只有一组展开）。 */
@@ -115,7 +119,6 @@ internal fun HistoryDetailDialog(
     val scrollState = rememberScrollState()
     val bringIntoViewRequester = remember { BringIntoViewRequester() }
 
-    // 某个分组不可用（缓存没了 / 开始导出）时收起它，避免停在不可用状态
     LaunchedEffect(exportEnabled, sendEnabled) {
         if (expandedSection == HistoryDetailSection.EXPORT && !exportEnabled) {
             expandedSection = null
@@ -125,7 +128,6 @@ internal fun HistoryDetailDialog(
         }
     }
 
-    // 展开后等新内容排版完成，再提示滚动容器把子列表整个露出来
     LaunchedEffect(expandedSection, record.id) {
         if (expandedSection == null) return@LaunchedEffect
         withFrameNanos { }
@@ -135,29 +137,35 @@ internal fun HistoryDetailDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
+        shape = ExpressiveShapes.large,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         title = {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = record.worldName,
-                    fontSize = 22.sp,
-                    lineHeight = 28.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    text = stringResource(
-                        R.string.history_detail_kind_edition,
-                        taskTitle(record.kind),
-                        "${editionText(record.sourceEdition)} → ${targetText(record)}"
-                    ),
-                    fontSize = 13.sp,
-                    lineHeight = 19.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(top = 2.dp)
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Md3eStatusBadge(
+                        text = taskTitle(record.kind),
+                        containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.8f),
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                    Text(
+                        text = "${editionText(record.sourceEdition)} → ${targetText(record)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         },
         text = {
@@ -166,37 +174,50 @@ internal fun HistoryDetailDialog(
                     .fillMaxWidth()
                     .verticalScroll(scrollState)
             ) {
-                // 2×2 事实表
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    DetailFact(
-                        label = stringResource(R.string.history_detail_label_duration),
-                        value = stringResource(
-                            R.string.history_detail_duration_value,
-                            record.durationMs / 1000.0
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    DetailFact(
-                        label = stringResource(R.string.history_detail_label_size),
-                        value = formatSize(record.sizeBytes),
-                        modifier = Modifier.weight(1f)
-                    )
-                }
-                Spacer(Modifier.height(10.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(18.dp)) {
-                    DetailFact(
-                        label = stringResource(R.string.history_detail_label_task),
-                        value = taskTitle(record.kind),
-                        modifier = Modifier.weight(1f)
-                    )
-                    DetailFact(
-                        label = stringResource(R.string.history_detail_label_finished),
-                        value = finishedAtText(record),
-                        modifier = Modifier.weight(1f)
-                    )
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = ExpressiveShapes.medium,
+                    color = MaterialTheme.colorScheme.surfaceContainer
+                ) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            DetailFact(
+                                label = stringResource(R.string.history_detail_label_duration),
+                                value = stringResource(
+                                    R.string.history_detail_duration_value,
+                                    record.durationMs / 1000.0
+                                ),
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailFact(
+                                label = stringResource(R.string.history_detail_label_size),
+                                value = formatSize(record.sizeBytes),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                        )
+                        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                            DetailFact(
+                                label = stringResource(R.string.history_detail_label_task),
+                                value = taskTitle(record.kind),
+                                modifier = Modifier.weight(1f)
+                            )
+                            DetailFact(
+                                label = stringResource(R.string.history_detail_label_finished),
+                                value = finishedAtText(record),
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
                 }
 
-                // 未导出时整块不显示
                 record.exportedUri?.let { uri ->
                     Spacer(Modifier.height(10.dp))
                     DetailExportPosition(
@@ -206,100 +227,107 @@ internal fun HistoryDetailDialog(
                 }
 
                 if (!hasWorld) {
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(10.dp))
                     CacheMissingBanner()
                 }
 
-                HorizontalDivider(
-                    modifier = Modifier.padding(top = 16.dp, bottom = 8.dp),
-                    color = MaterialTheme.colorScheme.outlineVariant
-                )
+                Spacer(Modifier.height(12.dp))
 
-                DetailActionRow(
-                    icon = Icons.Outlined.Archive,
-                    title = stringResource(R.string.history_detail_export_share),
-                    supporting = exportSupporting(record),
-                    enabled = exportEnabled,
-                    expandable = true,
-                    expanded = expandedSection == HistoryDetailSection.EXPORT,
-                    onClick = {
-                        expandedSection = if (expandedSection == HistoryDetailSection.EXPORT) {
-                            null
-                        } else {
-                            HistoryDetailSection.EXPORT
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    DetailActionRow(
+                        icon = Icons.Outlined.Archive,
+                        title = stringResource(R.string.history_detail_export_share),
+                        supporting = exportSupporting(record),
+                        enabled = exportEnabled,
+                        expandable = true,
+                        expanded = expandedSection == HistoryDetailSection.EXPORT,
+                        onClick = {
+                            expandedSection = if (expandedSection == HistoryDetailSection.EXPORT) {
+                                null
+                            } else {
+                                HistoryDetailSection.EXPORT
+                            }
                         }
+                    )
+                    AnimatedVisibility(
+                        visible = expandedSection == HistoryDetailSection.EXPORT,
+                        enter = fadeIn(tween(180)) + expandVertically(
+                            animationSpec = spring(dampingRatio = 0.86f, stiffness = 440f)
+                        ),
+                        exit = fadeOut(tween(130)) + shrinkVertically(
+                            animationSpec = tween(150, easing = FastOutSlowInEasing)
+                        )
+                    ) {
+                        HistoryExpandedList(
+                            entries = exportActions.map { action ->
+                                HistorySubEntry(
+                                    label = action.label(),
+                                    supporting = action.supporting(record),
+                                    icon = action.icon(),
+                                    onClick = {
+                                        expandedSection = null
+                                        onExport(action)
+                                    }
+                                )
+                            },
+                            modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester)
+                        )
                     }
-                )
-                AnimatedVisibility(
-                    visible = expandedSection == HistoryDetailSection.EXPORT,
-                    enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(animationSpec = tween(140, easing = FastOutSlowInEasing))
-                ) {
-                    HistoryExpandedList(
-                        entries = exportActions.map { action ->
-                            HistorySubEntry(
-                                label = action.label(),
-                                supporting = action.supporting(record),
-                                icon = action.icon(),
-                                onClick = {
-                                    expandedSection = null
-                                    onExport(action)
-                                }
-                            )
-                        },
-                        modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester)
+
+                    DetailActionRow(
+                        icon = Icons.AutoMirrored.Outlined.Send,
+                        title = stringResource(R.string.history_detail_send_to),
+                        supporting = sendSupporting(record, hasWorld, sendActions.size),
+                        enabled = sendEnabled,
+                        expandable = true,
+                        expanded = expandedSection == HistoryDetailSection.SEND,
+                        onClick = {
+                            expandedSection = if (expandedSection == HistoryDetailSection.SEND) {
+                                null
+                            } else {
+                                HistoryDetailSection.SEND
+                            }
+                        }
+                    )
+                    AnimatedVisibility(
+                        visible = expandedSection == HistoryDetailSection.SEND,
+                        enter = fadeIn(tween(180)) + expandVertically(
+                            animationSpec = spring(dampingRatio = 0.86f, stiffness = 440f)
+                        ),
+                        exit = fadeOut(tween(130)) + shrinkVertically(
+                            animationSpec = tween(150, easing = FastOutSlowInEasing)
+                        )
+                    ) {
+                        HistoryExpandedList(
+                            entries = sendActions.map { action ->
+                                HistorySubEntry(
+                                    label = action.label(),
+                                    supporting = action.supporting(),
+                                    icon = action.icon(),
+                                    onClick = {
+                                        expandedSection = null
+                                        onSend(action)
+                                    }
+                                )
+                            },
+                            modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester)
+                        )
+                    }
+
+                    DetailActionRow(
+                        icon = Icons.Outlined.Delete,
+                        title = stringResource(R.string.history_detail_delete),
+                        supporting = stringResource(R.string.history_detail_delete_hint),
+                        enabled = !busy,
+                        danger = true,
+                        onClick = onDelete
                     )
                 }
-
-                DetailActionRow(
-                    icon = Icons.AutoMirrored.Outlined.Send,
-                    title = stringResource(R.string.history_detail_send_to),
-                    supporting = sendSupporting(record, hasWorld, sendActions.size),
-                    enabled = sendEnabled,
-                    expandable = true,
-                    expanded = expandedSection == HistoryDetailSection.SEND,
-                    onClick = {
-                        expandedSection = if (expandedSection == HistoryDetailSection.SEND) {
-                            null
-                        } else {
-                            HistoryDetailSection.SEND
-                        }
-                    }
-                )
-                AnimatedVisibility(
-                    visible = expandedSection == HistoryDetailSection.SEND,
-                    enter = fadeIn(animationSpec = tween(180)) + expandVertically(animationSpec = tween(180, easing = FastOutSlowInEasing)),
-                    exit = fadeOut(animationSpec = tween(140)) + shrinkVertically(animationSpec = tween(140, easing = FastOutSlowInEasing))
-                ) {
-                    HistoryExpandedList(
-                        entries = sendActions.map { action ->
-                            HistorySubEntry(
-                                label = action.label(),
-                                supporting = action.supporting(),
-                                icon = action.icon(),
-                                onClick = {
-                                    expandedSection = null
-                                    onSend(action)
-                                }
-                            )
-                        },
-                        modifier = Modifier.bringIntoViewRequester(bringIntoViewRequester)
-                    )
-                }
-
-                DetailActionRow(
-                    icon = Icons.Outlined.Delete,
-                    title = stringResource(R.string.history_detail_delete),
-                    supporting = stringResource(R.string.history_detail_delete_hint),
-                    enabled = !busy,
-                    danger = true,
-                    onClick = onDelete
-                )
             }
         },
         confirmButton = {
             TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.history_close))
+                Text(stringResource(R.string.history_close), fontWeight = FontWeight.SemiBold)
             }
         }
     )
@@ -323,7 +351,8 @@ private fun DetailFact(
             text = value,
             fontSize = 14.sp,
             lineHeight = 20.sp,
-            fontWeight = FontWeight.SemiBold
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface
         )
     }
 }
@@ -333,11 +362,11 @@ private fun DetailFact(
 private fun DetailExportPosition(uri: String, onCopy: () -> Unit) {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHighest
+        shape = ExpressiveShapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
         Row(
-            modifier = Modifier.padding(start = 14.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
+            modifier = Modifier.padding(start = 14.dp, end = 6.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(modifier = Modifier.weight(1f)) {
@@ -358,13 +387,13 @@ private fun DetailExportPosition(uri: String, onCopy: () -> Unit) {
             }
             IconButton(
                 onClick = onCopy,
-                modifier = Modifier.size(40.dp)
+                modifier = Modifier.size(38.dp)
             ) {
                 Icon(
                     imageVector = Icons.Outlined.ContentCopy,
                     contentDescription = stringResource(R.string.history_detail_copy_export_uri),
-                    modifier = Modifier.size(20.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    modifier = Modifier.size(19.dp),
+                    tint = MaterialTheme.colorScheme.primary
                 )
             }
         }
@@ -376,12 +405,13 @@ private fun DetailExportPosition(uri: String, onCopy: () -> Unit) {
 private fun CacheMissingBanner() {
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
+        shape = ExpressiveShapes.medium,
         color = MaterialTheme.colorScheme.errorContainer
     ) {
         Row(
             modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(
                 imageVector = Icons.Outlined.WarningAmber,
@@ -400,7 +430,7 @@ private fun CacheMissingBanner() {
 }
 
 /**
- * 操作清单里的一行（图标 + 标题 + 副标题 + chevron）。
+ * 操作清单里的一行（图标徽章 + 标题 + 副标题 + chevron）。
  * [expandable] 为 true 时该行可展开：展开后高亮，chevron 旋转 90° 朝下。
  */
 @Composable
@@ -414,32 +444,62 @@ private fun DetailActionRow(
     expanded: Boolean = false,
     onClick: () -> Unit
 ) {
+    val isExpanded = expandable && expanded
     val chevronRotation by animateFloatAsState(
-        targetValue = if (expandable && expanded) 90f else 0f,
+        targetValue = if (isExpanded) 90f else 0f,
+        animationSpec = spring(dampingRatio = 0.78f, stiffness = 480f),
         label = "history_detail_chevron"
     )
+    val rowContainer by animateColorAsState(
+        targetValue = if (isExpanded) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(180),
+        label = "history_detail_row_bg"
+    )
+    val iconContainer by animateColorAsState(
+        targetValue = when {
+            danger -> MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.7f)
+            isExpanded -> MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+            else -> MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = tween(180),
+        label = "history_detail_icon_bg"
+    )
+    val iconTint by animateColorAsState(
+        targetValue = when {
+            danger -> MaterialTheme.colorScheme.error
+            isExpanded -> MaterialTheme.colorScheme.primary
+            else -> MaterialTheme.colorScheme.onSurfaceVariant
+        },
+        animationSpec = tween(180),
+        label = "history_detail_icon_tint"
+    )
+
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (enabled) 1f else 0.38f)
-            .clip(RoundedCornerShape(16.dp))
-            .background(
-                if (expandable && expanded) {
-                    MaterialTheme.colorScheme.surfaceContainerHighest
-                } else {
-                    Color.Transparent
-                }
-            )
+            .clip(ExpressiveShapes.medium)
+            .background(rowContainer)
             .clickable(enabled = enabled, onClick = onClick)
-            .padding(horizontal = 8.dp, vertical = 10.dp),
+            .padding(horizontal = 8.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(modifier = Modifier.size(26.dp), contentAlignment = Alignment.Center) {
+        Box(
+            modifier = Modifier
+                .size(38.dp)
+                .clip(SquircleIconShape)
+                .background(iconContainer),
+            contentAlignment = Alignment.Center
+        ) {
             Icon(
                 imageVector = icon,
                 contentDescription = null,
-                modifier = Modifier.size(22.dp),
-                tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant
+                modifier = Modifier.size(20.dp),
+                tint = iconTint
             )
         }
         Spacer(Modifier.width(12.dp))
@@ -448,7 +508,7 @@ private fun DetailActionRow(
                 text = title,
                 fontSize = 15.sp,
                 lineHeight = 21.sp,
-                fontWeight = FontWeight.Medium,
+                fontWeight = FontWeight.SemiBold,
                 color = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
             )
             Text(
@@ -464,63 +524,75 @@ private fun DetailActionRow(
             modifier = Modifier
                 .size(20.dp)
                 .rotate(chevronRotation),
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
+            tint = if (isExpanded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
 }
 
 /**
- * 行内展开的子列表（审核版 C 的 A 缩进列表）：与操作行标题文字左对齐，
- * 每项 = 20dp 图标 + 14sp 标题 + 12sp 副标题。
+ * 行内展开的子列表：装在轻色调内嵌卡片里，与主操作行形成清晰的层级归属。
  */
 @Composable
 private fun HistoryExpandedList(
     entries: List<HistorySubEntry>,
     modifier: Modifier = Modifier
 ) {
-    Column(
+    Surface(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = 46.dp, top = 2.dp, bottom = 6.dp)
+            .padding(start = 12.dp, top = 2.dp, bottom = 6.dp),
+        shape = ExpressiveShapes.medium,
+        color = MaterialTheme.colorScheme.surfaceContainer
     ) {
-        entries.forEach { entry ->
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
-                    .clickable(onClick = entry.onClick)
-                    .padding(start = 4.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.size(20.dp), contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = entry.icon,
-                        contentDescription = null,
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        text = entry.label,
-                        fontSize = 14.sp,
-                        lineHeight = 20.sp,
-                        fontWeight = FontWeight.Medium
-                    )
-                    Text(
-                        text = entry.supporting,
-                        fontSize = 12.sp,
-                        lineHeight = 17.sp,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(vertical = 4.dp, horizontal = 6.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp)
+        ) {
+            entries.forEach { entry ->
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(ExpressiveShapes.small)
+                        .clickable(onClick = entry.onClick)
+                        .padding(horizontal = 10.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
+                        modifier = Modifier.size(22.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = entry.icon,
+                            contentDescription = null,
+                            modifier = Modifier.size(19.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                    Spacer(Modifier.width(12.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = entry.label,
+                            fontSize = 14.sp,
+                            lineHeight = 20.sp,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = entry.supporting,
+                            fontSize = 12.sp,
+                            lineHeight = 17.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }
     }
 }
 
-/** 任务标签（存档转换 / 维度与区块裁剪 / 解密 / 加密 / 投影·结构管理 / Midi 转红石音乐）。 */
+/** 任务标签（转换 / 裁剪 / 解密 / 加密 / 投影转换 / MIDI 音乐）。 */
 @Composable
 private fun taskTitle(kind: com.noches.chunkoidng.core.world.TaskKind): String =
     stringResource(kind.titleRes)

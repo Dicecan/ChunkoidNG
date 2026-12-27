@@ -18,9 +18,11 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,6 +34,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.io.ChineseWorldImport
@@ -40,6 +43,7 @@ import com.noches.chunkoidng.core.io.Launchers
 import com.noches.chunkoidng.core.io.ShizukuShell
 import com.noches.chunkoidng.core.world.ArchiveManager
 import com.noches.chunkoidng.core.world.ConversionHistoryRecord
+import com.noches.chunkoidng.ui.theme.ExpressiveShapes
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -145,7 +149,9 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
     when (phase) {
         ChinesePhase.LOADING, ChinesePhase.RUNNING -> AlertDialog(
             onDismissRequest = if (phase == ChinesePhase.RUNNING) ({}) else onDismiss,
-            title = { Text(stringResource(R.string.chinese_import_title)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.chinese_import_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -172,7 +178,9 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
 
         ChinesePhase.NEED_SHIZUKU -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.chinese_import_title)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.chinese_import_title), fontWeight = FontWeight.Bold) },
             text = { Text(stringResource(R.string.chinese_import_need_shizuku)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -194,7 +202,9 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
 
         ChinesePhase.PICK -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.chinese_import_pick_host)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.chinese_import_pick_host), fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -241,7 +251,7 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
                             scope.launch {
                                 try {
                                     needsActivation = withContext(Dispatchers.IO) {
-                                        ChineseWorldImport.prepare(worldDir, record.worldName, chosen.folder)
+                                        ChineseWorldImport.inspectHost(worldDir, chosen.folder)
                                     }
                                     phase = ChinesePhase.CONFIRM
                                 } catch (e: Exception) {
@@ -259,7 +269,9 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
 
         ChinesePhase.CONFIRM -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.chinese_import_title)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.chinese_import_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(stringResource(R.string.chinese_import_confirm, host?.name ?: ""))
@@ -286,7 +298,9 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
             val migration = result
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.chinese_import_title)) },
+                shape = ExpressiveShapes.large,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                title = { Text(stringResource(R.string.chinese_import_title), fontWeight = FontWeight.Bold) },
                 text = {
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.chinese_import_done, migration?.displayName ?: ""))
@@ -319,7 +333,9 @@ fun ChineseImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) 
 internal fun ImportErrorDialog(message: String, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.chinese_import_failed_title)) },
+        shape = ExpressiveShapes.large,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        title = { Text(stringResource(R.string.chinese_import_failed_title), fontWeight = FontWeight.Bold) },
         text = { Text(message) },
         confirmButton = {
             TextButton(onClick = onDismiss) { Text(stringResource(R.string.history_close)) }
@@ -347,6 +363,12 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
     var shellZip by remember { mutableStateOf<File?>(null) }
     var message by remember { mutableStateOf<String?>(null) }
     var error by remember { mutableStateOf<String?>(null) }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            shellZip?.let { if (it.exists()) it.delete() }
+        }
+    }
 
     fun fail(e: Exception) {
         error = context.getString(R.string.java_import_failed, e.message ?: "")
@@ -395,6 +417,7 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
                     launcher, staged.absolutePath, safeWorldFileName(record.worldName), base, null
                 )
                 staged.delete()
+                shellZip = null
                 message = context.getString(R.string.java_import_done_shizuku, target)
                 phase = JavaPhase.MESSAGE
             }
@@ -447,7 +470,9 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
     when (phase) {
         JavaPhase.RUNNING -> AlertDialog(
             onDismissRequest = {},
-            title = { Text(stringResource(R.string.java_import_title)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.java_import_title), fontWeight = FontWeight.Bold) },
             text = {
                 Column(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -467,28 +492,39 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
 
         JavaPhase.PICK_LAUNCHER -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.java_import_pick_launcher)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.java_import_pick_launcher), fontWeight = FontWeight.Bold) },
             text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (launchers.isEmpty()) {
                         Text(stringResource(R.string.java_import_no_launcher))
                     }
                     launchers.forEach { launcher ->
-                        TextButton(
-                            modifier = Modifier.fillMaxWidth(),
-                            onClick = {
-                            chosen = launcher
-                            if (launcher.mode == Launchers.Mode.DIRECT) {
-                                val remembered = JavaWorldImport.rememberedFclTree(context)
-                                treeLauncher.launch(remembered ?: JavaWorldImport.fclTreeHint())
-                            } else if (ShizukuShell.running() && ShizukuShell.ready()) {
-                                importViaShizuku(launcher)
-                            } else {
-                                requestShizukuThen(launcher)
-                            }
-                        }) {
-                            Column {
-                                Text(launcher.label)
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ExpressiveShapes.medium)
+                                .clickable {
+                                    chosen = launcher
+                                    if (launcher.mode == Launchers.Mode.DIRECT) {
+                                        val remembered = JavaWorldImport.rememberedFclTree(context)
+                                        treeLauncher.launch(remembered ?: JavaWorldImport.fclTreeHint())
+                                    } else if (ShizukuShell.running() && ShizukuShell.ready()) {
+                                        importViaShizuku(launcher)
+                                    } else {
+                                        requestShizukuThen(launcher)
+                                    }
+                                },
+                            shape = ExpressiveShapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Column(modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                                Text(
+                                    launcher.label,
+                                    style = MaterialTheme.typography.titleSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
                                 Text(
                                     launcher.packageName,
                                     style = MaterialTheme.typography.bodySmall,
@@ -507,32 +543,53 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
 
         JavaPhase.PICK_VERSION -> AlertDialog(
             onDismissRequest = onDismiss,
-            title = { Text(stringResource(R.string.java_import_pick_version)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = { Text(stringResource(R.string.java_import_pick_version), fontWeight = FontWeight.Bold) },
             text = {
-                Column(modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Column(
+                    modifier = Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
                     val launcher = chosen
                     versions.forEach { version ->
-                        TextButton(onClick = {
-                            val staged = shellZip
-                            if (launcher != null && staged != null) {
-                                scope.launch {
-                                    try {
-                                        val target = withContext(Dispatchers.IO) {
-                                            JavaWorldImport.unzipViaShizuku(
-                                                launcher, staged.absolutePath,
-                                                safeWorldFileName(record.worldName),
-                                                JavaWorldImport.minecraftBase(launcher), version
-                                            )
+                        Surface(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(ExpressiveShapes.medium)
+                                .clickable {
+                                    val staged = shellZip
+                                    if (launcher != null && staged != null) {
+                                        phase = JavaPhase.RUNNING
+                                        scope.launch {
+                                            try {
+                                                val target = withContext(Dispatchers.IO) {
+                                                    JavaWorldImport.unzipViaShizuku(
+                                                        launcher, staged.absolutePath,
+                                                        safeWorldFileName(record.worldName),
+                                                        JavaWorldImport.minecraftBase(launcher), version
+                                                    )
+                                                }
+                                                staged.delete()
+                                                shellZip = null
+                                                message = context.getString(R.string.java_import_done_shizuku, target)
+                                                phase = JavaPhase.MESSAGE
+                                            } catch (e: Exception) {
+                                                fail(e)
+                                            }
                                         }
-                                        staged.delete()
-                                        message = context.getString(R.string.java_import_done_shizuku, target)
-                                        phase = JavaPhase.MESSAGE
-                                    } catch (e: Exception) {
-                                        fail(e)
                                     }
-                                }
-                            }
-                        }) { Text(version) }
+                                },
+                            shape = ExpressiveShapes.medium,
+                            color = MaterialTheme.colorScheme.surfaceContainer
+                        ) {
+                            Text(
+                                text = version,
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp)
+                            )
+                        }
                     }
                 }
             },
@@ -545,7 +602,9 @@ fun JavaImportDialog(record: ConversionHistoryRecord, onDismiss: () -> Unit) {
         JavaPhase.MESSAGE -> message?.let { text ->
             AlertDialog(
                 onDismissRequest = onDismiss,
-                title = { Text(stringResource(R.string.java_import_title)) },
+                shape = ExpressiveShapes.large,
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                title = { Text(stringResource(R.string.java_import_title), fontWeight = FontWeight.Bold) },
                 text = { Text(text) },
                 confirmButton = {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.history_close)) }

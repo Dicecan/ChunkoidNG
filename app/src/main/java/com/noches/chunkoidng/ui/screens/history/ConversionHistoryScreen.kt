@@ -4,9 +4,28 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.BitmapFactory
+import android.os.Build
+import android.view.WindowManager
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -19,11 +38,12 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,18 +51,22 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -55,20 +79,24 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.FileProvider
+import androidx.core.view.WindowCompat
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.world.ArchiveManager
 import com.noches.chunkoidng.core.world.ConversionHistoryRecord
@@ -80,7 +108,13 @@ import com.noches.chunkoidng.core.world.WorldHandoff
 import com.noches.chunkoidng.core.world.WorldHandoffTicket
 import com.noches.chunkoidng.core.world.WorldSource
 import com.noches.chunkoidng.ui.components.ChunkoidTopBarActionButton
+import com.noches.chunkoidng.ui.components.Md3eStatusBadge
+import com.noches.chunkoidng.ui.theme.ExpressiveShapes
+import com.noches.chunkoidng.ui.theme.PillShape
+import com.noches.chunkoidng.ui.theme.SquircleIconShape
+import com.noches.chunkoidng.ui.theme.rememberAdaptiveMetrics
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
@@ -129,6 +163,7 @@ fun ConversionHistorySheet(
     val archiveManager = remember { ArchiveManager(context) }
     val records by HistoryManager.records.collectAsState()
     val scope = rememberCoroutineScope()
+    val metrics = rememberAdaptiveMetrics()
     var detailRecord by remember { mutableStateOf<ConversionHistoryRecord?>(null) }
     var exportRecord by remember { mutableStateOf<ConversionHistoryRecord?>(null) }
     var exportAction by remember { mutableStateOf<HistoryExportAction?>(null) }
@@ -139,6 +174,23 @@ fun ConversionHistorySheet(
     var clearConfirm by remember { mutableStateOf(false) }
     var chineseImportRecord by remember { mutableStateOf<ConversionHistoryRecord?>(null) }
     var javaImportRecord by remember { mutableStateOf<ConversionHistoryRecord?>(null) }
+
+    var sheetVisible by remember { mutableStateOf(false) }
+    var isDismissing by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        sheetVisible = true
+    }
+
+    fun requestAnimatedDismiss() {
+        if (isDismissing) return
+        isDismissing = true
+        sheetVisible = false
+        scope.launch {
+            delay(210L)
+            onDismiss()
+        }
+    }
 
     val exportLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.OpenDocumentTree()
@@ -158,7 +210,6 @@ fun ConversionHistorySheet(
                             worldName = record.worldName,
                             sourceDir = worldDir,
                             packAsArchive = action == HistoryExportAction.ARCHIVE,
-                            // 仅国际基岩版用 .mcworld；Java 版与中国版导出 .zip
                             isBedrock = HistoryActions.exportAsMcworld(record)
                         )
                     }
@@ -241,155 +292,267 @@ fun ConversionHistorySheet(
         onDismiss()
     }
 
-    // 自绘模态弹层：遮罩负责「点空白关闭」，面板不挂拖拽手势，所以下滑不会把弹层带走。
-    // ModalBottomSheet 的遮罩关闭同样要走 confirmValueChange，会和「禁下滑」互相打架，因此不再使用。
     Dialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { requestAnimatedDismiss() },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
             decorFitsSystemWindows = false
         )
     ) {
         val dialogView = LocalView.current
-        val darkTheme = isSystemInDarkTheme()
+        val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
         SideEffect {
-            // 遮罩由本组件自绘；把 Dialog 窗口自带的调暗关掉，避免两层叠加。
-            // 窗口铺满整个屏幕；状态栏不隐藏，涂上与遮罩等效的实测底色。
             (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->
                 window.setDimAmount(0f)
+                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
                 window.setLayout(
-                    android.view.WindowManager.LayoutParams.MATCH_PARENT,
-                    android.view.WindowManager.LayoutParams.MATCH_PARENT
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT
                 )
-                // Android 15+ 忽略 statusBarColor；用 NO_LIMITS 让窗口延伸到状态栏背后，
-                // 自绘遮罩直接充当状态栏底色，视觉上状态栏与遮罩同色。
+                WindowCompat.setDecorFitsSystemWindows(window, false)
+                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
                 @Suppress("DEPRECATION")
-                window.addFlags(android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
-                // 状态栏不隐藏：给它涂上与遮罩叠加后等效的实测底色（浅色 AAA8AD / 深色 0D0D0F）。
+                window.statusBarColor = Color.Transparent.toArgb()
                 @Suppress("DEPRECATION")
-                window.statusBarColor = if (darkTheme) 0xFF0D0D0F.toInt() else 0xFFAAA8AD.toInt()
+                window.navigationBarColor = Color.Transparent.toArgb()
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                    window.isNavigationBarContrastEnforced = false
+                }
+                val controller = WindowCompat.getInsetsController(window, dialogView)
+                controller.isAppearanceLightStatusBars = !isDarkSurface
+                controller.isAppearanceLightNavigationBars = !isDarkSurface
             }
         }
-        val scrimColor = Color.Black.copy(alpha = 0.32f)
+
+        val scrimAlpha by animateFloatAsState(
+            targetValue = if (sheetVisible) 0.38f else 0f,
+            animationSpec = tween(
+                durationMillis = if (sheetVisible) 240 else 190,
+                easing = FastOutSlowInEasing
+            ),
+            label = "history_sheet_scrim"
+        )
+
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(scrimColor)
+                .background(Color.Black.copy(alpha = scrimAlpha))
         ) {
             Box(
                 modifier = Modifier
                     .matchParentSize()
-                    .pointerInput(onDismiss) { detectTapGestures { onDismiss() } }
+                    .pointerInput(Unit) {
+                        detectTapGestures { requestAnimatedDismiss() }
+                    }
             )
-            Surface(
+
+            AnimatedVisibility(
+                visible = sheetVisible,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .fillMaxWidth()
-                    .fillMaxHeight(0.8f),
-                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                color = MaterialTheme.colorScheme.surface
+                    .widthIn(max = metrics.maxContentWidth)
+                    .fillMaxHeight(0.82f),
+                enter = slideInVertically(
+                    initialOffsetY = { (it * 0.45f).toInt() + 80 },
+                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+                ) + fadeIn(tween(180)),
+                exit = slideOutVertically(
+                    targetOffsetY = { it },
+                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+                ) + fadeOut(tween(150))
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .navigationBarsPadding()
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                    color = MaterialTheme.colorScheme.surfaceContainerLow
                 ) {
-                    Box(
+                    Column(
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 10.dp),
-                        contentAlignment = Alignment.Center
+                            .fillMaxSize()
+                            .navigationBarsPadding()
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(width = 32.dp, height = 4.dp)
-                                .background(
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f),
-                                    shape = RoundedCornerShape(2.dp)
-                                )
-                        )
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 24.dp, end = 16.dp, top = 4.dp, bottom = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Text(
-                            text = if (selectionMode) {
-                                stringResource(R.string.history_selected_count, selectedIds.size)
-                            } else {
-                                stringResource(R.string.history_title)
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.weight(1f)
-                        )
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
-                        ) {
-                            if (selectionMode) {
-                                ChunkoidTopBarActionButton(
-                                    icon = Icons.Outlined.Delete,
-                                    contentDescription = stringResource(R.string.history_delete_selected),
-                                    onClick = { requestDelete(selectedIds) },
-                                    enabled = selectedIds.isNotEmpty()
-                                )
-                                ChunkoidTopBarActionButton(
-                                    icon = Icons.Outlined.Close,
-                                    contentDescription = stringResource(R.string.history_close),
-                                    onClick = {
-                                        selectionMode = false
-                                        selectedIds = emptySet()
-                                    }
-                                )
-                            } else if (records.isNotEmpty()) {
-                                ChunkoidTopBarActionButton(
-                                    icon = Icons.Outlined.Check,
-                                    contentDescription = stringResource(R.string.history_select_mode),
-                                    onClick = { selectionMode = true }
-                                )
-                                ChunkoidTopBarActionButton(
-                                    icon = Icons.Outlined.Delete,
-                                    contentDescription = stringResource(R.string.history_clear_desc),
-                                    onClick = { clearConfirm = true }
-                                )
-                            }
-                        }
-                    }
-
-                    if (records.isEmpty()) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f),
+                                .padding(top = 12.dp, bottom = 6.dp),
                             contentAlignment = Alignment.Center
                         ) {
-                            Text(stringResource(R.string.history_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Box(
+                                modifier = Modifier
+                                    .size(width = 36.dp, height = 4.dp)
+                                    .clip(PillShape)
+                                    .background(
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.36f)
+                                    )
+                            )
                         }
-                    } else {
-                        LazyColumn(
+
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .weight(1f),
-                            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                                .padding(start = 22.dp, end = 16.dp, top = 4.dp, bottom = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            items(records, key = { it.id }) { record ->
-                                HistoryItemCard(
-                                    record = record,
-                                    isExporting = exportingRecordId == record.id,
-                                    selectionMode = selectionMode,
-                                    selected = record.id in selectedIds,
-                                    onClick = {
-                                        if (selectionMode) {
-                                            selectedIds = if (record.id in selectedIds) selectedIds - record.id else selectedIds + record.id
+                            AnimatedContent(
+                                targetState = selectionMode to selectedIds.size,
+                                modifier = Modifier.weight(1f),
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                },
+                                label = "history_header_title"
+                            ) { (inSelection, count) ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Text(
+                                        text = if (inSelection) {
+                                            stringResource(R.string.history_selected_count, count)
                                         } else {
-                                            detailRecord = record
-                                        }
+                                            stringResource(R.string.history_title)
+                                        },
+                                        style = MaterialTheme.typography.titleLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        letterSpacing = (-0.3).sp,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    if (!inSelection && records.isNotEmpty()) {
+                                        Md3eStatusBadge(
+                                            text = records.size.toString(),
+                                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
                                     }
-                                )
+                                }
+                            }
+
+                            AnimatedContent(
+                                targetState = selectionMode,
+                                transitionSpec = {
+                                    fadeIn(tween(180)) togetherWith fadeOut(tween(120))
+                                },
+                                label = "history_header_actions"
+                            ) { inSelection ->
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    if (inSelection) {
+                                        val canDelete = selectedIds.isNotEmpty()
+                                        ChunkoidTopBarActionButton(
+                                            icon = Icons.Outlined.Delete,
+                                            contentDescription = stringResource(R.string.history_delete_selected),
+                                            onClick = { requestDelete(selectedIds) },
+                                            enabled = canDelete,
+                                            tint = if (canDelete) {
+                                                MaterialTheme.colorScheme.onErrorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.onSurfaceVariant
+                                            },
+                                            containerColor = if (canDelete) {
+                                                MaterialTheme.colorScheme.errorContainer
+                                            } else {
+                                                MaterialTheme.colorScheme.surfaceContainerHigh
+                                            }
+                                        )
+                                        ChunkoidTopBarActionButton(
+                                            icon = Icons.Outlined.Close,
+                                            contentDescription = stringResource(R.string.history_close),
+                                            onClick = {
+                                                selectionMode = false
+                                                selectedIds = emptySet()
+                                            }
+                                        )
+                                    } else if (records.isNotEmpty()) {
+                                        ChunkoidTopBarActionButton(
+                                            icon = Icons.Outlined.Check,
+                                            contentDescription = stringResource(R.string.history_select_mode),
+                                            onClick = { selectionMode = true }
+                                        )
+                                        ChunkoidTopBarActionButton(
+                                            icon = Icons.Outlined.Delete,
+                                            contentDescription = stringResource(R.string.history_clear_desc),
+                                            onClick = { clearConfirm = true }
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalDivider(
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                        )
+
+                        if (records.isEmpty()) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f)
+                                    .padding(horizontal = 32.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Column(
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(64.dp)
+                                            .clip(SquircleIconShape)
+                                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Outlined.History,
+                                            contentDescription = null,
+                                            modifier = Modifier.size(30.dp),
+                                            tint = MaterialTheme.colorScheme.primary
+                                        )
+                                    }
+                                    Text(
+                                        text = stringResource(R.string.history_empty),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        } else {
+                            LazyColumn(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .weight(1f),
+                                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                                verticalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                items(records, key = { it.id }) { record ->
+                                    HistoryItemCard(
+                                        record = record,
+                                        isExporting = exportingRecordId == record.id,
+                                        selectionMode = selectionMode,
+                                        selected = record.id in selectedIds,
+                                        modifier = Modifier.animateItem(
+                                            fadeInSpec = tween(220),
+                                            fadeOutSpec = tween(180),
+                                            placementSpec = spring(
+                                                dampingRatio = 0.84f,
+                                                stiffness = 420f
+                                            )
+                                        ),
+                                        onClick = {
+                                            if (selectionMode) {
+                                                selectedIds = if (record.id in selectedIds) {
+                                                    selectedIds - record.id
+                                                } else {
+                                                    selectedIds + record.id
+                                                }
+                                            } else {
+                                                detailRecord = record
+                                            }
+                                        }
+                                    )
+                                }
                             }
                         }
                     }
@@ -410,7 +573,6 @@ fun ConversionHistorySheet(
             onExport = { action ->
                 when (action) {
                     HistoryExportAction.ARCHIVE, HistoryExportAction.FOLDER -> {
-                        // 详情弹窗保持打开：关一层再开一层会造成遮罩闪烁。
                         exportRecord = record
                         exportAction = action
                         exportLauncher.launch(null)
@@ -438,7 +600,6 @@ fun ConversionHistorySheet(
             },
             onSend = { action -> sendTo(action.route, record, action.hint) },
             onDelete = {
-                // 不先关详情对话框：直接在其上叠加确认框，避免两层 Dialog 交替造成遮罩闪烁。
                 requestDelete(setOf(record.id))
             }
         )
@@ -455,7 +616,14 @@ fun ConversionHistorySheet(
     if (clearConfirm) {
         AlertDialog(
             onDismissRequest = { clearConfirm = false },
-            title = { Text(stringResource(R.string.history_delete_confirm)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    stringResource(R.string.history_delete_confirm),
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = { Text(stringResource(R.string.history_delete_message, records.size)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -464,7 +632,11 @@ fun ConversionHistorySheet(
                     selectedIds = emptySet()
                     scope.launch(Dispatchers.IO) { HistoryManager.clearHistory() }
                 }) {
-                    Text(stringResource(R.string.history_delete_action), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.history_delete_action),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             },
             dismissButton = {
@@ -478,7 +650,14 @@ fun ConversionHistorySheet(
     deleteIds?.let { ids ->
         AlertDialog(
             onDismissRequest = { deleteIds = null },
-            title = { Text(stringResource(R.string.history_delete_confirm)) },
+            shape = ExpressiveShapes.large,
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            title = {
+                Text(
+                    stringResource(R.string.history_delete_confirm),
+                    fontWeight = FontWeight.Bold
+                )
+            },
             text = { Text(stringResource(R.string.history_delete_message, ids.size)) },
             confirmButton = {
                 TextButton(onClick = {
@@ -490,7 +669,11 @@ fun ConversionHistorySheet(
                         if (HistoryManager.records.value.isEmpty()) selectionMode = false
                     }
                 }) {
-                    Text(stringResource(R.string.history_delete_action), color = MaterialTheme.colorScheme.error)
+                    Text(
+                        stringResource(R.string.history_delete_action),
+                        color = MaterialTheme.colorScheme.error,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             },
             dismissButton = {
@@ -534,63 +717,153 @@ fun HistoryItemCard(
     isExporting: Boolean,
     selectionMode: Boolean = false,
     selected: Boolean = false,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
+    val containerColor by animateColorAsState(
+        targetValue = if (selectionMode && selected) {
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f)
+        } else {
+            MaterialTheme.colorScheme.surfaceContainer
+        },
+        animationSpec = tween(180),
+        label = "history_card_container"
+    )
+    val borderColor by animateColorAsState(
+        targetValue = if (selectionMode && selected) {
+            MaterialTheme.colorScheme.primary
+        } else {
+            Color.Transparent
+        },
+        animationSpec = tween(180),
+        label = "history_card_border"
+    )
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
+        modifier = modifier.fillMaxWidth(),
+        shape = ExpressiveShapes.large,
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        border = if (selectionMode && selected) BorderStroke(1.5.dp, borderColor) else null,
         onClick = onClick
     ) {
-        Row(modifier = Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            if (selectionMode) {
-                Checkbox(checked = selected, onCheckedChange = { onClick() })
-                Spacer(modifier = Modifier.width(8.dp))
-            }
-            val bitmap = remember(record.iconPath) {
-                if (record.iconPath != null) BitmapFactory.decodeFile(record.iconPath) else null
-            }
-
-            if (bitmap != null) {
-                Image(
-                    bitmap = bitmap.asImageBitmap(),
-                    contentDescription = null,
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp))
-                )
-            } else {
-                Box(
-                    modifier = Modifier.size(56.dp).clip(RoundedCornerShape(8.dp))
-                        .background(MaterialTheme.colorScheme.primaryContainer),
-                    contentAlignment = Alignment.Center
+        Column(modifier = Modifier.fillMaxWidth()) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                AnimatedVisibility(
+                    visible = selectionMode,
+                    enter = expandHorizontally(spring(dampingRatio = 0.85f, stiffness = 480f)) + fadeIn(tween(150)),
+                    exit = shrinkHorizontally(tween(160)) + fadeOut(tween(120))
                 ) {
-                    Icon(
-                        Icons.Outlined.Public,
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = selected, onCheckedChange = { onClick() })
+                        Spacer(modifier = Modifier.width(6.dp))
+                    }
+                }
+
+                val bitmap = remember(record.iconPath) {
+                    if (record.iconPath != null) BitmapFactory.decodeFile(record.iconPath) else null
+                }
+
+                if (bitmap != null) {
+                    Image(
+                        bitmap = bitmap.asImageBitmap(),
                         contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(SquircleIconShape)
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier
+                            .size(56.dp)
+                            .clip(SquircleIconShape)
+                            .background(MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.Public,
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp),
+                            tint = MaterialTheme.colorScheme.primary
+                        )
+                    }
+                }
+
+                Spacer(modifier = Modifier.width(14.dp))
+
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = record.worldName,
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Md3eStatusBadge(
+                            text = stringResource(record.kind.titleRes),
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.85f),
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(4.dp))
+
+                    Text(
+                        text = "${editionText(record.sourceEdition)} → ${targetText(record)}",
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.Medium,
+                        color = MaterialTheme.colorScheme.primary,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+
+                    val sdf = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
+                    val timeLabel = stringResource(
+                        R.string.history_item_time,
+                        sdf.format(Date(record.createdAt)),
+                        record.durationMs / 1000
+                    )
+                    val metaText = if (record.sizeBytes > 0L) {
+                        "$timeLabel · ${formatSize(record.sizeBytes)}"
+                    } else {
+                        timeLabel
+                    }
+                    Text(
+                        text = metaText,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(top = 4.dp)
                     )
                 }
             }
 
-            Spacer(modifier = Modifier.width(16.dp))
-
-            Column {
-                Text(record.worldName, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                Spacer(modifier = Modifier.height(4.dp))
-                Text(
-                    text = "${editionText(record.sourceEdition)} → ${targetText(record)}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                val sdf = remember { SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault()) }
-                Text(
-                    text = stringResource(
-                        R.string.history_item_time,
-                        sdf.format(Date(record.createdAt)),
-                        record.durationMs / 1000
-                    ),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 4.dp)
+            AnimatedVisibility(
+                visible = isExporting,
+                enter = expandVertically(tween(180)) + fadeIn(tween(180)),
+                exit = shrinkVertically(tween(160)) + fadeOut(tween(140))
+            ) {
+                LinearProgressIndicator(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp)
+                        .padding(bottom = 12.dp)
+                        .height(4.dp)
+                        .clip(PillShape),
+                    color = MaterialTheme.colorScheme.primary,
+                    trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
                 )
             }
         }

@@ -129,13 +129,36 @@ object JavaWorldImport {
     @Throws(IOException::class)
     fun unzipViaShizuku(launcher: Launchers.Launcher, zipPath: String, world: String, base: String, version: String?): String {
         val saves = if (version == null) base + "/saves" else base + "/versions/" + version + "/saves"
-        val target = saves + "/" + world
+        val finalWorld = uniqueWorldNameViaShizuku(saves, world)
+        val target = saves + "/" + finalWorld
         ShizukuShell.exec(
             "mkdir -p " + ShizukuShell.quote(target) +
                 " && unzip -o -q " + ShizukuShell.quote(zipPath) + " -d " + ShizukuShell.quote(target)
         )
         return "Android/data/" + launcher.packageName + "/files/.minecraft/" +
-            (if (version == null) "saves" else "versions/$version/saves") + "/" + world
+            (if (version == null) "saves" else "versions/$version/saves") + "/" + finalWorld
+    }
+
+    private fun uniqueWorldNameViaShizuku(savesDir: String, baseName: String): String {
+        val existing = try {
+            ShizukuShell.exec("ls -1 " + ShizukuShell.quote(savesDir) + " 2>/dev/null || true")
+                .split("\r?\n".toRegex())
+                .map { it.trim() }
+                .filter { it.isNotEmpty() }
+                .toSet()
+        } catch (_: IOException) {
+            emptySet()
+        }
+        return resolveUniqueName(baseName, existing)
+    }
+
+    internal fun resolveUniqueName(baseName: String, existingNames: Set<String>): String {
+        if (baseName !in existingNames) return baseName
+        for (index in 2..999) {
+            val candidate = "$baseName ($index)"
+            if (candidate !in existingNames) return candidate
+        }
+        return "$baseName-${System.currentTimeMillis()}"
     }
 
     // ---------------------------------------------------------------------------------------------
@@ -205,7 +228,7 @@ object JavaWorldImport {
 
     /** SAF 没有批量拷贝 API，只能逐项 DocumentFile 操作。 */
     private fun copyRecursively(context: Context, source: File, target: DocumentFile) {
-        for (child in source.listFiles()) {
+        for (child in source.listFiles().orEmpty()) {
             if (child.isDirectory) {
                 val name = child.name ?: continue
                 val sub = target.findFile(name) ?: target.createDirectory(name) ?: continue
