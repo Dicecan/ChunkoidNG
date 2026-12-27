@@ -4,9 +4,8 @@ import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.Intent
 import android.graphics.BitmapFactory
-import android.os.Build
-import android.view.WindowManager
 import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -67,7 +66,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,24 +77,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
-import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.content.FileProvider
-import androidx.core.view.WindowCompat
 import com.noches.chunkoidng.R
 import com.noches.chunkoidng.core.world.ArchiveManager
 import com.noches.chunkoidng.core.world.ConversionHistoryRecord
@@ -292,86 +283,60 @@ fun ConversionHistorySheet(
         onDismiss()
     }
 
-    Dialog(
-        onDismissRequest = { requestAnimatedDismiss() },
-        properties = DialogProperties(
-            usePlatformDefaultWidth = false,
-            decorFitsSystemWindows = false
-        )
+    BackHandler(enabled = !isDismissing) {
+        requestAnimatedDismiss()
+    }
+
+    val scrimAlpha by animateFloatAsState(
+        targetValue = if (sheetVisible) 0.42f else 0f,
+        animationSpec = tween(
+            durationMillis = if (sheetVisible) 240 else 190,
+            easing = FastOutSlowInEasing
+        ),
+        label = "history_sheet_scrim"
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(Color.Black.copy(alpha = scrimAlpha))
     ) {
-        val dialogView = LocalView.current
-        val isDarkSurface = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-        SideEffect {
-            (dialogView.parent as? DialogWindowProvider)?.window?.let { window ->
-                window.setDimAmount(0f)
-                window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-                window.setLayout(
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.MATCH_PARENT
-                )
-                WindowCompat.setDecorFitsSystemWindows(window, false)
-                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-                @Suppress("DEPRECATION")
-                window.statusBarColor = Color.Transparent.toArgb()
-                @Suppress("DEPRECATION")
-                window.navigationBarColor = Color.Transparent.toArgb()
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    window.isNavigationBarContrastEnforced = false
-                }
-                val controller = WindowCompat.getInsetsController(window, dialogView)
-                controller.isAppearanceLightStatusBars = !isDarkSurface
-                controller.isAppearanceLightNavigationBars = !isDarkSurface
-            }
-        }
-
-        val scrimAlpha by animateFloatAsState(
-            targetValue = if (sheetVisible) 0.38f else 0f,
-            animationSpec = tween(
-                durationMillis = if (sheetVisible) 240 else 190,
-                easing = FastOutSlowInEasing
-            ),
-            label = "history_sheet_scrim"
-        )
-
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = scrimAlpha))
-        ) {
-            Box(
-                modifier = Modifier
-                    .matchParentSize()
-                    .pointerInput(Unit) {
-                        detectTapGestures { requestAnimatedDismiss() }
-                    }
-            )
+                .matchParentSize()
+                .pointerInput(Unit) {
+                    detectTapGestures { requestAnimatedDismiss() }
+                }
+        )
 
-            AnimatedVisibility(
-                visible = sheetVisible,
+        AnimatedVisibility(
+            visible = sheetVisible,
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .widthIn(max = metrics.maxContentWidth)
+                .fillMaxHeight(0.82f),
+            enter = slideInVertically(
+                initialOffsetY = { (it * 0.45f).toInt() + 80 },
+                animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
+            ) + fadeIn(tween(180)),
+            exit = slideOutVertically(
+                targetOffsetY = { it },
+                animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
+            ) + fadeOut(tween(150))
+        ) {
+            Surface(
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .widthIn(max = metrics.maxContentWidth)
-                    .fillMaxHeight(0.82f),
-                enter = slideInVertically(
-                    initialOffsetY = { (it * 0.45f).toInt() + 80 },
-                    animationSpec = spring(dampingRatio = 0.86f, stiffness = 420f)
-                ) + fadeIn(tween(180)),
-                exit = slideOutVertically(
-                    targetOffsetY = { it },
-                    animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing)
-                ) + fadeOut(tween(150))
+                    .fillMaxSize()
+                    .pointerInput(Unit) { detectTapGestures { } },
+                shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerLow
             ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerLow
+                Column(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .navigationBarsPadding()
                 ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .navigationBarsPadding()
-                    ) {
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -558,7 +523,6 @@ fun ConversionHistorySheet(
                     }
                 }
             }
-        }
     }
 
     detailRecord?.let { record ->
@@ -834,19 +798,31 @@ fun HistoryItemCard(
                         sdf.format(Date(record.createdAt)),
                         record.durationMs / 1000
                     )
-                    val metaText = if (record.sizeBytes > 0L) {
-                        "$timeLabel · ${formatSize(record.sizeBytes)}"
-                    } else {
-                        timeLabel
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(top = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = timeLabel,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (record.sizeBytes > 0L) {
+                            Text(
+                                text = formatSize(record.sizeBytes),
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1
+                            )
+                        }
                     }
-                    Text(
-                        text = metaText,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.padding(top = 4.dp)
-                    )
                 }
             }
 

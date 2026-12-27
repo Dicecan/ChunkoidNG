@@ -11,6 +11,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -167,59 +168,54 @@ fun MainAppScaffold(
 
     val isTopLevelScreen = Screen.topLevelScreens.any { it.route == currentRoute }
 
-    Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .then(if (isTopLevelScreen) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
-        contentWindowInsets = if (isTopLevelScreen) {
-            ScaffoldDefaults.contentWindowInsets
-        } else {
-            WindowInsets(0, 0, 0, 0)
-        },
-        topBar = {
-            if (isTopLevelScreen) {
-                ChunkoidTopAppBar(
-                    currentScreen = currentScreen,
-                    scrollBehavior = scrollBehavior,
-                    onOpenWiki = {
-                        ExternalLinks.open(context, "https://chunkoid.top/")
-                    },
-                    onOpenTerminal = {
-                        navController.navigate("console")
-                    },
-                    onOpenHistory = {
-                        showHistorySheet = true
-                    }
-                )
-            }
-        },
-        bottomBar = {
-            if (isTopLevelScreen) {
-                ChunkoidNavigationBar(
-                    currentScreen = currentScreen,
-                    onNavigateTo = { screen ->
-                        navController.navigate(screen.route) {
-                            popUpTo(navController.graph.findStartDestination().id) {
-                                saveState = true
-                            }
-                            launchSingleTop = true
-                            restoreState = true
+    Box(modifier = Modifier.fillMaxSize()) {
+        Scaffold(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(if (isTopLevelScreen) Modifier.nestedScroll(scrollBehavior.nestedScrollConnection) else Modifier),
+            contentWindowInsets = if (isTopLevelScreen) {
+                ScaffoldDefaults.contentWindowInsets
+            } else {
+                WindowInsets(0, 0, 0, 0)
+            },
+            topBar = {
+                if (isTopLevelScreen) {
+                    ChunkoidTopAppBar(
+                        currentScreen = currentScreen,
+                        scrollBehavior = scrollBehavior,
+                        onOpenWiki = {
+                            ExternalLinks.open(context, "https://chunkoid.top/")
+                        },
+                        onOpenTerminal = {
+                            navController.navigate("console")
+                        },
+                        onOpenHistory = {
+                            showHistorySheet = true
                         }
-                    }
-                )
+                    )
+                }
+            },
+            bottomBar = {
+                if (isTopLevelScreen) {
+                    ChunkoidNavigationBar(
+                        currentScreen = currentScreen,
+                        onNavigateTo = { screen ->
+                            navController.navigate(screen.route) {
+                                popUpTo(navController.graph.findStartDestination().id) {
+                                    saveState = true
+                                }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
+                        }
+                    )
+                }
+            },
+            snackbarHost = {
+                SnackbarHost(hostState = snackbarHostState)
             }
-        },
-        snackbarHost = {
-            SnackbarHost(hostState = snackbarHostState)
-        }
-    ) { innerPadding ->
-        if (showHistorySheet) {
-            ConversionHistorySheet(
-                onDismiss = { showHistorySheet = false },
-                onSendToTool = { route, ticket -> deliverWorldTo(route, ticket) }
-            )
-        }
-        NavHost(
+        ) { innerPadding ->
+            NavHost(
             navController = navController,
             startDestination = startDestination,
             modifier = Modifier.padding(innerPadding).consumeWindowInsets(innerPadding),
@@ -355,6 +351,13 @@ fun MainAppScaffold(
             composable(Screen.About.route) {
                 AboutScreen()
             }
+        }
+        }
+        if (showHistorySheet) {
+            ConversionHistorySheet(
+                onDismiss = { showHistorySheet = false },
+                onSendToTool = { route, ticket -> deliverWorldTo(route, ticket) }
+            )
         }
     }
 }
