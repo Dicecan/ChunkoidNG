@@ -3,8 +3,8 @@
 export const site = {
   name: 'Chunkoid NG',
   fullName: 'Chunkoid NG (Next-Generation)',
-  version: 'Beta 0.10.0',
-  versionCode: 10,
+  version: '1.0.0',
+  versionCode: 11,
   license: 'GPLv3',
   repo: 'https://github.com/Dicecan/ChunkoidNG',
   author: 'Dozener (DozenesStudio)',
@@ -12,7 +12,7 @@ export const site = {
   minAndroid: 'Android 8.0 (API 27)',
   targetAndroid: 'Android 15 (API 35)',
   arch: 'arm64-v8a',
-  engine: 'Chunker CLI 1.21.0 (The Hive, MIT)',
+  engine: 'Chunker CLI 1.22.1 (The Hive, MIT)',
   runtime: 'OpenJDK 17 (aarch64 Linux RootFS)'
 }
 
@@ -21,14 +21,14 @@ export const release = {
   apkUrl: '',
   sha256: '',
   note: {
-    'zh-CN': 'Beta 0.10.0 全新上线「投影/结构管理」模块，支持无上限 3D 预览、基岩版存档结构导出、14,184 条最新映射表，并将内置 Chunker 内核升级至 1.21.0。',
-    en: 'Beta 0.10.0 introduces the Schematic & Structure Manager with unlimited 3D preview, Bedrock world structure export, 14,184 latest block mappings, and Chunker CLI 1.21.0.',
-    ja: 'Beta 0.10.0 では「回路図・構造管理」モジュールを新設。無制限 3D プレビュー、統合版ワールド構造エクスポート、最新 14,184 マッピング、Chunker CLI 1.21.0 を搭載。'
+    'zh-CN': '1.0.0 正式版发布：全面统一 Material 3 Expressive 视觉与动效、新增转换历史与 Shizuku 一键导入中国版/Java 启动器、内置 Chunker CLI 1.22.1（支持至 1.26.70 / 26.4）并修复网易解密移速异常。',
+    en: '1.0.0 Stable Release: unified Material 3 Expressive UI & motion, Conversion History with Shizuku one-click import for NetEase & Java launchers, Chunker CLI 1.22.1 (up to 1.26.70 / 26.4), and NetEase movement speed fix.',
+    ja: '1.0.0 正式版リリース：Material 3 Expressive への全面統一、変換履歴と Shizuku 経由のワンクリック導入、Chunker CLI 1.22.1（1.26.70 / 26.4 対応）、NetEase 復号時の移動速度異常修正を搭載。'
   },
   size: {
-    'zh-CN': '约 58 MB',
-    en: 'about 58 MB',
-    ja: '約 58 MB'
+    'zh-CN': '约 57 MB',
+    en: 'about 57 MB',
+    ja: '約 57 MB'
   }
 }
 
@@ -38,7 +38,7 @@ export const features = [
     accent: '#0d9488',
     'zh-CN': {
       title: '投影/结构管理',
-      badge: 'Beta 0.10.0 新增',
+      badge: '核心工坊',
       summary: '多格式投影转换与世界注入、无上限 3D 体素预览、基岩版存档结构无损导出。',
       tags: ['Litematic/Schem', '无上限 3D 预览', '基岩结构导出', '14K 最新映射'],
       detail: [
@@ -55,7 +55,7 @@ export const features = [
     },
     en: {
       title: 'Schematic & Structure Manager',
-      badge: 'New in Beta 0.10.0',
+      badge: 'Workshop',
       summary: 'Multi-format schematic conversion & world injection, unlimited 3D voxel preview, and Bedrock structure export.',
       tags: ['Litematic/Schem', 'Unlimited 3D', 'Bedrock Export', '14K Mappings'],
       detail: [
@@ -72,7 +72,7 @@ export const features = [
     },
     ja: {
       title: '回路図・構造管理',
-      badge: 'Beta 0.10.0 新機能',
+      badge: '主要機能',
       summary: '多形式の回路図変換・ワールド注入、無制限 3D ボクセルプレビュー、統合版構造エクスポート。',
       tags: ['Litematic/Schem', '無制限 3D', '構造エクスポート', '最新14Kマッピング'],
       detail: [
@@ -157,11 +157,11 @@ export const features = [
     accent: '#2b78e4',
     'zh-CN': {
       title: 'MAID™ 安全与性能治理',
-      badge: 'Beta 0.7 预览',
+      badge: '安全守卫',
       summary: '全架构完整性与安全防御体系，收敛路径防逃逸、防炸弹配额、温和截断与巡检看板。',
       tags: ['MAID™ 框架', '温和截断', '巡检看板', '实时审计'],
       detail: [
-        'MAID (Managed Architecture for Integrity & Defense，拟人化简写为「女仆™」) 是 Chunkoid NG 正在集成演进的全新安全与性能治理底座（预计于 Beta 0.7 正式搭载）。',
+        'MAID (Managed Architecture for Integrity & Defense，拟人化简写为「女仆™」) 是 Chunkoid NG 的全架构安全与性能治理底座。',
         '统一集成 PathSanitizer（Zip-Slip 目录逃逸与路径非法字符强阻断）、ArchiveShield（条目总数与压缩炸弹多级熔断）与 BinaryGuard（二进制魔数与内存范围守卫）。',
         '首创「温和截断（Gentle Truncation）」治理策略：针对超限材质动画帧与大规模 MIDI 音符，自动温和修剪至设备安全承载阈值，保障转换正常完成且不发生 OOM 崩溃，并记录审计事件。',
         '硬件管家（HardwareButler）与预算调控（BudgetGovernor）实时探针 CPU 规格与可用 RAM，动态调控沙箱堆内存与 I/O 缓冲区。',

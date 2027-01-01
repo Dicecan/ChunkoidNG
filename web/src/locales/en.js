@@ -1,7 +1,7 @@
 export default {
   "meta": {
     "siteName": "Chunkoid NG",
-    "version": "Beta 0.10.0",
+    "version": "1.0.0",
     "homeTitle": "Home",
     "featuresTitle": "Features",
     "featureDetailTitle": "Feature",
@@ -89,7 +89,7 @@ export default {
     "stackLang": "Language",
     "stackLangValue": "Kotlin 2.0+ · Jetpack Compose (Material Design 3)",
     "aboutVersion": "About this version",
-    "aboutVersionDesc": "{version} is the public beta release. All core modules are implemented, focusing on stability and device performance. Please back up your saves before use.",
+    "aboutVersionDesc": "{version} is the stable public release with all core modules polished and unified under Material 3 Expressive. Please back up your saves before use.",
     "featuredLinkBadge": "Original Creator Project",
     "featuredLinkTitle": "Theocraft - A New Journey by Original Creator Dozener",
     "featuredLinkDesc": "Explore the brand new project crafted by Chunkoid's original creator Dozener (DozenesStudio).",
@@ -111,9 +111,9 @@ export default {
   "download": {
     "eyebrow": "Download",
     "title": "Get Chunkoid NG",
-    "lead": "The current build is {version}, a development preview. The installer already bundles the full conversion engine and Java runtime, so it works offline right after installation.",
+    "lead": "The current build is {version} Stable Release. The APK bundles the full Chunker conversion engine and OpenJDK 17 runtime, ready to work completely offline right after installation.",
     "versionCode": "Version code {code}",
-    "devPreview": "Public Beta",
+    "devPreview": "Stable Release",
     "notAvailable": "Download not yet available",
     "downloadApk": "Download APK",
     "viewReleases": "View releases on GitHub",
@@ -200,7 +200,7 @@ export default {
     "backgroundDesc": "As the original author Dozener was starting university, the project was formally handed over to DICECAN (EncoreTeam) free of charge so it could stay active and maintained.",
     "point1": "License unchanged: this project fully retains and strictly follows the original GNU General Public License v3.0 (GPLv3).",
     "point2": "Credit preserved permanently: the original author Dozener is credited as founder across all repositories, documentation, releases and the in-app about screen.",
-    "point3": "Stage: Currently in {version} public beta, focusing on stability and device performance optimization.",
+    "point3": "Release stage: Now in {version} Stable Release, continuing active updates for new Minecraft versions, conversion fidelity, and UX polish.",
     "stack": "Tech Stack",
     "stackLang": "Language",
     "stackUi": "UI framework",

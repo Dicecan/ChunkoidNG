@@ -121,7 +121,7 @@ export function resolveAssetUrl(asset, mirrorId, mirrorsList = DEFAULT_MIRRORS, 
 
   // If local mirror, ALWAYS use relative path against current browser origin
   if (mirrorId === 'local') {
-    const tag = tagName || asset.tagName || 'Beta-0.9'
+    const tag = tagName || asset.tagName || 'v1.0.0'
     return `/api/download/${encodeURIComponent(tag)}/${encodeURIComponent(asset.name)}`
   }
 
@@ -142,7 +142,7 @@ export function resolveAssetUrl(asset, mirrorId, mirrorsList = DEFAULT_MIRRORS, 
   if (!mirror) return rawUrl
 
   if (mirror.type === 'local') {
-    const tag = tagName || asset.tagName || 'Beta-0.9'
+    const tag = tagName || asset.tagName || 'v1.0.0'
     return `/api/download/${encodeURIComponent(tag)}/${encodeURIComponent(asset.name)}`
   }
 
@@ -156,13 +156,14 @@ export function resolveAssetUrl(asset, mirrorId, mirrorsList = DEFAULT_MIRRORS, 
 
 function getFallbackData() {
   const versions = changelog.map((item, idx) => {
-    const tag = `Beta-${item.version.replace(/[^0-9.]/g, '') || item.code}`
+    const cleanVer = item.version.replace(/[^0-9.]/g, '') || item.code
+    const tag = item.tag || (item.version.startsWith('Beta') ? `Beta-${cleanVer}` : `v${cleanVer}`)
     const apkName = `chunkoid-ng-${tag.toLowerCase()}-arm64.apk`
     const rawUrl = `${site.repo}/releases/download/${tag}/${apkName}`
 
     const primaryApk = {
       name: apkName,
-      sizeFormatted: '约 56 MB',
+      sizeFormatted: '约 57 MB',
       browserDownloadUrl: rawUrl,
       isApk: true,
       cachedLocally: false,

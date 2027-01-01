@@ -18,7 +18,8 @@ const roles = computed(() => ({
 }))
 
 const deps = [
-  { name: 'The Hive - Chunker 1.21.0', desc: { 'zh-CN': '核心世界转换引擎与最新方块映射基准', en: 'Core world conversion engine & latest block mappings', ja: '中核となるワールド変換エンジンと最新ブロックマッピング基準' }, license: 'MIT', url: 'https://github.com/HiveGamesOSS/Chunker' },
+  { name: 'The Hive - Chunker 1.22.1', desc: { 'zh-CN': '核心世界转换引擎与最新方块映射基准', en: 'Core world conversion engine & latest block mappings', ja: '中核となるワールド変換エンジンと最新ブロックマッピング基準' }, license: 'MIT', url: 'https://github.com/HiveGamesOSS/Chunker' },
+  { name: 'RikkaApps - Shizuku API', desc: { 'zh-CN': '免 Root ADB 权限桥接（用于中国版与 Java 启动器一键导入）', en: 'Rootless ADB permission bridge for one-click world import', ja: 'ワンクリック導入のための非 Root ADB 権限ブリッジ' }, license: 'Apache-2.0', url: 'https://github.com/RikkaApps/Shizuku-API' },
   { name: 'EncoreTeam - EncoreS2M (schem2mcworld)', desc: { 'zh-CN': '投影解析、无上限 3D 预览与基岩结构转换内核', en: 'Schematic parsing, unlimited 3D preview & Bedrock structure engine', ja: '回路図解析・無制限 3D プレビュー・統合版構造変換エンジン' }, license: 'GPL-3.0 / MIT', url: 'https://github.com/Dicecan/ChunkoidNG' },
   { name: 'HTMonkeyG - XOR-MC-Archive-Decrypt', desc: { 'zh-CN': '网易存档异或解密算法参考', en: 'Reference for NetEase XOR decryption', ja: 'NetEase セーブの XOR 復号アルゴリズムの参考' }, license: 'GPL-3.0', url: 'https://github.com/HTMonkeyG/XOR-MC-Archive-Decrypt' },
   { name: 'PowerNukkit - NBT-Manipulator', desc: { 'zh-CN': 'NBT 读写库', en: 'NBT read/write library', ja: 'NBT 読み書きライブラリ' }, license: 'MIT', url: 'https://github.com/PowerNukkit/NBT-Manipulator' },

@@ -1,7 +1,7 @@
 export default {
   "meta": {
     "siteName": "Chunkoid NG",
-    "version": "Beta 0.10.0",
+    "version": "1.0.0",
     "homeTitle": "首页",
     "featuresTitle": "功能",
     "featureDetailTitle": "功能详情",
@@ -89,7 +89,7 @@ export default {
     "stackLang": "开发语言",
     "stackLangValue": "Kotlin 2.0+ · Jetpack Compose (Material Design 3)",
     "aboutVersion": "关于当前版本",
-    "aboutVersionDesc": "{version} 为当前测试版本，各功能模块均已实装可用，重点转向稳定性提升与机型性能调优。使用前请阅读快速开始与常见问题，并始终备份原始存档。",
+    "aboutVersionDesc": "{version} 为正式发布版本，所有核心功能模块均已成熟稳定并完成全应用 MD3E 视觉统一。使用前建议阅读快速开始与常见问题，并始终备份原始存档。",
     "featuredLinkBadge": "原作者新作",
     "featuredLinkTitle": "Theocraft - 原作者 Dozener 的全新探索",
     "featuredLinkDesc": "原 Chunkoid 独立开发者 Dozener (DozenesStudio) 打造的全新探索项目，欢迎前往体验！",
@@ -111,9 +111,9 @@ export default {
   "download": {
     "eyebrow": "下载",
     "title": "获取 Chunkoid NG",
-    "lead": "当前为 {version} 测试版本。各功能模块均已实装可用，安装包内已包含完整的转换引擎与 OpenJDK 17 运行环境，安装后即可离线使用。",
+    "lead": "当前为 {version} 正式版本。安装包内已完整内置 Chunker 转换引擎与 OpenJDK 17 运行环境，安装后即可完全离线使用。",
     "versionCode": "版本号 {code}",
-    "devPreview": "Beta 测试",
+    "devPreview": "正式版 Release",
     "notAvailable": "尚未提供下载",
     "downloadApk": "下载安装包",
     "viewReleases": "在 GitHub 查看发布页",
@@ -200,7 +200,7 @@ export default {
     "backgroundDesc": "原作者 Dozener 在进入大学之际，为使项目持续保持活力与维护，正式将项目无偿交接给 DICECAN (EncoreTeam) 继续演进。",
     "point1": "开源协议不变：本项目完全沿用并严格遵守原版的 GNU General Public License v3.0 (GPLv3) 协议。",
     "point2": "永久保留署名：在所有代码库、文档、发布版与软件关于页面中，永久保留原作者 Dozener 的署名与奠基人致谢。",
-    "point3": "开发阶段：当前处于 {version} 公开测试阶段，重点转向稳定性提升与机型性能调优。",
+    "point3": "发布状态：当前已进入 {version} 正式版阶段，持续迭代新版本兼容性、转换精度与交互体验。",
     "stack": "技术栈",
     "stackLang": "开发语言",
     "stackUi": "界面框架",

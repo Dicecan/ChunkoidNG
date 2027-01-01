@@ -1,7 +1,7 @@
 export default {
   "meta": {
     "siteName": "Chunkoid NG",
-    "version": "Beta 0.10.0",
+    "version": "1.0.0",
     "homeTitle": "ホーム",
     "featuresTitle": "機能",
     "featureDetailTitle": "機能詳細",
@@ -89,7 +89,7 @@ export default {
     "stackLang": "開発言語",
     "stackLangValue": "Kotlin 2.0+ · Jetpack Compose (Material Design 3)",
     "aboutVersion": "現在のバージョンについて",
-    "aboutVersionDesc": "{version} は現行の公開ベータ版です。全機能が実装され、安定性と端末最適化に注力しています。ご利用前に「はじめに」を確認し、必ずバックアップをお取りください。",
+    "aboutVersionDesc": "{version} は正式リリース版です。全コアモジュールを実装・安定化し、MD3E デザインへ全面統一しました。ご利用前に必ず元のワールドをバックアップしてください。",
     "featuredLinkBadge": "原作者の新作",
     "featuredLinkTitle": "Theocraft - 原作者 Dozener 氏の新たな試み",
     "featuredLinkDesc": "Chunkoid の原作者 Dozener 氏が手掛ける最新プロジェクトです。ぜひご覧ください！",
@@ -111,9 +111,9 @@ export default {
   "download": {
     "eyebrow": "ダウンロード",
     "title": "Chunkoid NG を入手",
-    "lead": "現在のビルドは {version} の開発プレビュー版です。インストーラには変換エンジンと Java 実行環境が同梱されているため、インストール直後からオフラインで利用できます。",
+    "lead": "現在のビルドは {version} 正式リリース版です。APK には Chunker 変換エンジンと OpenJDK 17 実行環境が同梱されており、インストール直後から完全オフラインで利用できます。",
     "versionCode": "バージョンコード {code}",
-    "devPreview": "ベータ版",
+    "devPreview": "正式版 Release",
     "notAvailable": "ダウンロードはまだ提供されていません",
     "downloadApk": "APK をダウンロード",
     "viewReleases": "GitHub のリリースを見る",
@@ -200,7 +200,7 @@ export default {
     "backgroundDesc": "原作者の Dozener 氏が大学進学を迎えるにあたり、プロジェクトを活発かつ維持可能な状態に保つため、DICECAN (EncoreTeam) へ無償で正式に引き継がれました。",
     "point1": "ライセンスは継続：本プロジェクトは原版の GNU General Public License v3.0 (GPLv3) をそのまま踏襲し、厳格に遵守します。",
     "point2": "クレジットを永久に保持：すべてのリポジトリ、ドキュメント、リリース、アプリ内の情報画面において、原作者 Dozener のクレジットと創始者としての謝辞を永久に記載します。",
-    "point3": "開発段階：現在は {version} の公開ベータ段階で、安定性と端末性能の最適化に注力しています。",
+    "point3": "リリース段階：現在は {version} 正式版フェーズに入り、最新 Minecraft バージョンへの追従と品質向上を継続しています。",
     "stack": "技術スタック",
     "stackLang": "開発言語",
     "stackUi": "UI フレームワーク",

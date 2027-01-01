@@ -1,8 +1,31 @@
 export const changelog = [
   {
+    version: '1.0.0',
+    tag: 'v1.0.0',
+    code: 11,
+    status: 'current',
+    highlight: {
+      'zh-CN': '1.0.0 正式版里程碑：全应用 MD3E 视觉统一、转换历史与 Shizuku 一键导入、Chunker 1.22.1（1.26.70 / 26.4）与网易解密移速修复',
+      en: '1.0.0 Stable Release: unified MD3E design, Conversion History & Shizuku one-click import, Chunker 1.22.1 (1.26.70 / 26.4) & NetEase speed fix',
+      ja: '1.0.0 正式リリース：MD3E デザイン全面統一、変換履歴と Shizuku ワンクリック導入、Chunker 1.22.1（1.26.70 / 26.4）＆ NetEase 移動速度修正'
+    },
+    date: {
+      'zh-CN': '正式版 Release',
+      en: 'Stable Release',
+      ja: '正式リリース'
+    },
+    items: [
+      { type: 'feat', text: { 'zh-CN': '全面重构并统一全应用 Material 3 Expressive (MD3E) 视觉体系与共享组件，打磨所有二级工具页卡片层级、圆角比例与动效过渡。', en: 'Unified the Material 3 Expressive (MD3E) visual system and shared components across all screens with cohesive card hierarchy, shapes, and motion.', ja: 'アプリ全体の Material 3 Expressive (MD3E) デザイン体系と共通コンポーネントを統一し、すべてのサブ画面の階層とモーションを洗練。' } },
+      { type: 'feat', text: { 'zh-CN': '新增全局「转换历史」Edge-to-Edge 底部面板与跨功能无缝交接，支持记录详情查看、多选批量删除、导出进度指示，以及通过 Shizuku 一键导入网易中国版与 Java 启动器（FCL / Zalith / Pojav）。', en: 'Added the edge-to-edge Conversion History overlay and cross-tool handoff with record details, multi-select deletion, export progress, and Shizuku one-click import for NetEase Chinese Edition and Java launchers (FCL / Zalith / Pojav).', ja: '全画面 Edge-to-Edge 対応の「変換履歴」オーバーレイとツール間連携を新設。詳細確認・複数削除・Shizuku 経由の NetEase 中国版／Java ランチャーへのワンクリック導入に対応。' } },
+      { type: 'feat', text: { 'zh-CN': '内置 Chunker CLI 升级至 1.22.1，新增 Bedrock 1.26.70 / Java 26.4 支持、基岩 LevelDB 压缩开关以及 frostbite / ice_ball 新实体映射，并确保 APK 升级后自动刷新内置 cli.jar。', en: 'Upgraded bundled Chunker CLI to 1.22.1 with Bedrock 1.26.70 / Java 26.4 support, Bedrock LevelDB compaction toggle, frostbite / ice_ball entity mappings, and automatic bundled cli.jar refresh on app upgrade.', ja: '内蔵 Chunker CLI を 1.22.1 に更新。Bedrock 1.26.70 / Java 26.4 対応、圧縮スイッチ、frostbite / ice_ball エンティティ対応、アップデート時の cli.jar 自動更新を実装。' } },
+      { type: 'fix', text: { 'zh-CN': '修复网易版存档解密后玩家移速异常问题（自动修正 ~local_player 中 minecraft:movement 0.7 → 0.1），并完善外链跳转与外部文件启动入口。', en: 'Automatically fixes abnormal player movement speed after NetEase save decryption (minecraft:movement 0.7 → 0.1 in ~local_player) and improves external link & file intent handling.', ja: 'NetEase ワールド復号後のプレイヤー移動速度異常（minecraft:movement 0.7 → 0.1）を自動修正し、外部リンク・ファイル起動処理を改善。' } },
+      { type: 'fix', text: { 'zh-CN': '加固 R8 混淆规则（保留 Shizuku 反射接口）、修复中国版导入暂存目录权限与 Java 导入重名覆盖问题，全量 176 条单元测试通过。', en: 'Hardened R8 rules for Shizuku reflection, fixed Chinese Edition staging directory access and Java world import name collisions, verified with 176 passing unit tests.', ja: 'Shizuku リフレクション向け R8 ルールを強化し、中国版インポートの一時ディレクトリ権限や Java ワールド同名上書きを修正。176 件の単体テストに合格。' } }
+    ]
+  },
+  {
     version: 'Beta 0.10.0',
     code: 10,
-    status: 'current',
+    status: 'past',
     highlight: {
       'zh-CN': '全新「投影/结构管理」模块、无上限 3D 预览、基岩版存档结构导出、Chunker 1.21.0 与 14,184 条最新映射表',
       en: 'New Schematic & Structure Manager, unlimited 3D preview, Bedrock world structure export, Chunker 1.21.0 & 14,184 latest block mappings',
